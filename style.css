@@ -1119,3 +1119,33 @@ textarea::placeholder {
   border-color: var(--scripture-field-focus);
   box-shadow: 0 0 0 3px rgba(184, 117, 94, 0.13);
 }
+
+/* ==========================================
+   NOTE BROWSER: FILTER BESIDE SAVED PASSAGES
+========================================== */
+
+.note-browser-saved-controls {
+  display: block;
+  position: relative;
+}
+
+.note-browser-saved-controls details {
+  width: 100%;
+  min-width: 0;
+}
+
+.note-browser-saved-controls summary {
+  width: fit-content;
+  line-height: 32px;
+  cursor: pointer;
+}
+
+.note-browser-saved-controls #noteTypeFilter {
+  position: absolute;
+  top: 0;
+  left: 160px;
+  height: 32px;
+  width: 130px;
+  padding: 0 10px;
+  font-size: 12px;
+}
