@@ -848,13 +848,14 @@ function renderNoteSearchResults() {
           Edit
         </button>
 
-        <button type="button" class="section-button"
+         <button type="button" class="section-button"
           onclick="${entry.isMemorization
             ? `deleteMemorizationPassage('${entry.id}')`
             : `deleteScriptureNote('${entry.id}')`}">
           Delete
         </button>
       </div>
+    </article>
   `).join("");
 }
 

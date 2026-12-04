@@ -1093,3 +1093,29 @@ textarea::placeholder {
   line-height: 1.2;
   border-radius: 6px;
 }
+/* ==========================================
+   NOTE BROWSER CATEGORY FILTER
+========================================== */
+
+#noteTypeFilter {
+  width: auto;
+  padding: 8px 12px;
+
+  border: 1px solid var(--scripture-field-border);
+  border-radius: 12px;
+
+  background-color: var(--scripture-field-background);
+  color: var(--scripture-field-text);
+
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#noteTypeFilter:focus {
+  outline: none;
+  border-color: var(--scripture-field-focus);
+  box-shadow: 0 0 0 3px rgba(184, 117, 94, 0.13);
+}
