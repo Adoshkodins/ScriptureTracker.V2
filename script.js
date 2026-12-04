@@ -1,0 +1,1041 @@
+
+/* ==========================================
+   SCRIPTURE FIELD JOURNAL
+   Bible Book Database
+========================================== */
+
+const bibleBooks = [
+
+  // OLD TESTAMENT
+
+  { name: "Genesis", testament: "OT", chapters: 50 },
+  { name: "Exodus", testament: "OT", chapters: 40 },
+  { name: "Leviticus", testament: "OT", chapters: 27 },
+  { name: "Numbers", testament: "OT", chapters: 36 },
+  { name: "Deuteronomy", testament: "OT", chapters: 34 },
+  { name: "Joshua", testament: "OT", chapters: 24 },
+  { name: "Judges", testament: "OT", chapters: 21 },
+  { name: "Ruth", testament: "OT", chapters: 4 },
+  { name: "1 Samuel", testament: "OT", chapters: 31 },
+  { name: "2 Samuel", testament: "OT", chapters: 24 },
+  { name: "1 Kings", testament: "OT", chapters: 22 },
+  { name: "2 Kings", testament: "OT", chapters: 25 },
+  { name: "1 Chronicles", testament: "OT", chapters: 29 },
+  { name: "2 Chronicles", testament: "OT", chapters: 36 },
+  { name: "Ezra", testament: "OT", chapters: 10 },
+  { name: "Nehemiah", testament: "OT", chapters: 13 },
+  { name: "Esther", testament: "OT", chapters: 10 },
+  { name: "Job", testament: "OT", chapters: 42 },
+  { name: "Psalms", testament: "OT", chapters: 150 },
+  { name: "Proverbs", testament: "OT", chapters: 31 },
+  { name: "Ecclesiastes", testament: "OT", chapters: 12 },
+  { name: "Song of Solomon", testament: "OT", chapters: 8 },
+  { name: "Isaiah", testament: "OT", chapters: 66 },
+  { name: "Jeremiah", testament: "OT", chapters: 52 },
+  { name: "Lamentations", testament: "OT", chapters: 5 },
+  { name: "Ezekiel", testament: "OT", chapters: 48 },
+  { name: "Daniel", testament: "OT", chapters: 12 },
+  { name: "Hosea", testament: "OT", chapters: 14 },
+  { name: "Joel", testament: "OT", chapters: 3 },
+  { name: "Amos", testament: "OT", chapters: 9 },
+  { name: "Obadiah", testament: "OT", chapters: 1 },
+  { name: "Jonah", testament: "OT", chapters: 4 },
+  { name: "Micah", testament: "OT", chapters: 7 },
+  { name: "Nahum", testament: "OT", chapters: 3 },
+  { name: "Habakkuk", testament: "OT", chapters: 3 },
+  { name: "Zephaniah", testament: "OT", chapters: 3 },
+  { name: "Haggai", testament: "OT", chapters: 2 },
+  { name: "Zechariah", testament: "OT", chapters: 14 },
+  { name: "Malachi", testament: "OT", chapters: 4 },
+
+  // NEW TESTAMENT
+
+  { name: "Matthew", testament: "NT", chapters: 28 },
+  { name: "Mark", testament: "NT", chapters: 16 },
+  { name: "Luke", testament: "NT", chapters: 24 },
+  { name: "John", testament: "NT", chapters: 21 },
+  { name: "Acts", testament: "NT", chapters: 28 },
+  { name: "Romans", testament: "NT", chapters: 16 },
+  { name: "1 Corinthians", testament: "NT", chapters: 16 },
+  { name: "2 Corinthians", testament: "NT", chapters: 13 },
+  { name: "Galatians", testament: "NT", chapters: 6 },
+  { name: "Ephesians", testament: "NT", chapters: 6 },
+  { name: "Philippians", testament: "NT", chapters: 4 },
+  { name: "Colossians", testament: "NT", chapters: 4 },
+  { name: "1 Thessalonians", testament: "NT", chapters: 5 },
+  { name: "2 Thessalonians", testament: "NT", chapters: 3 },
+  { name: "1 Timothy", testament: "NT", chapters: 6 },
+  { name: "2 Timothy", testament: "NT", chapters: 4 },
+  { name: "Titus", testament: "NT", chapters: 3 },
+  { name: "Philemon", testament: "NT", chapters: 1 },
+  { name: "Hebrews", testament: "NT", chapters: 13 },
+  { name: "James", testament: "NT", chapters: 5 },
+  { name: "1 Peter", testament: "NT", chapters: 5 },
+  { name: "2 Peter", testament: "NT", chapters: 3 },
+  { name: "1 John", testament: "NT", chapters: 5 },
+  { name: "2 John", testament: "NT", chapters: 1 },
+  { name: "3 John", testament: "NT", chapters: 1 },
+  { name: "Jude", testament: "NT", chapters: 1 },
+  { name: "Revelation", testament: "NT", chapters: 22 }
+
+];
+/* ==========================================
+   MEMORIZATION BOOK SELECTION
+========================================== */
+
+function populateMemorizationBooks() {
+  const bookSelect = document.getElementById("memorizationBook");
+
+  if (!bookSelect) return;
+
+  bookSelect.innerHTML = '<option value="">Choose a book</option>';
+
+  bibleBooks.forEach(book => {
+    const option = document.createElement("option");
+
+    option.value = book.name;
+    option.textContent = book.name;
+
+    bookSelect.appendChild(option);
+  });
+}
+function populateMemorizationChapters() {
+  const bookSelect = document.getElementById("memorizationBook");
+  const chapterSelect = document.getElementById("memorizationChapter");
+
+  if (!bookSelect || !chapterSelect) return;
+
+  const selectedBook = bibleBooks.find(
+    book => book.name === bookSelect.value
+  );
+
+  chapterSelect.innerHTML = '<option value="">Ch.</option>';
+
+  if (!selectedBook) return;
+
+  for (let chapter = 1; chapter <= selectedBook.chapters; chapter++) {
+    const option = document.createElement("option");
+
+    option.value = chapter;
+    option.textContent = chapter;
+
+    chapterSelect.appendChild(option);
+  }
+}
+
+document
+  .getElementById("memorizationBook")
+  ?.addEventListener("change", populateMemorizationChapters);
+populateMemorizationBooks();
+
+/* ==========================================
+   DATA STORAGE
+========================================== */
+
+// Load saved data from the browser
+function loadData(key, fallback = []) {
+  const saved = localStorage.getItem(key);
+
+  if (!saved) {
+    return fallback;
+  }
+
+  try {
+    return JSON.parse(saved);
+  } catch (error) {
+    console.error("Could not load saved data:", error);
+    return fallback;
+  }
+}
+
+// Save data to the browser
+function saveData(key, data) {
+  localStorage.setItem(key, JSON.stringify(data));
+}
+
+// Reading records
+let readingLog = loadData("scriptureReadingLog", []);
+
+// Memorization records
+let memorizationLog = loadData("scriptureMemorizationLog", []);
+
+// Reading goals and settings
+let journalSettings = loadData("scriptureJournalSettings", {});
+
+// Reading plans
+let readingPlans = loadData("scriptureReadingPlans", []);
+
+// Note Browser
+let scriptureNotes = loadData("scriptureNotes", []);
+
+// Save all current data
+function saveJournalData() {
+  saveData("scriptureReadingLog", readingLog);
+  saveData("scriptureMemorizationLog", memorizationLog);
+  saveData("scriptureJournalSettings", journalSettings);
+  saveData("scriptureReadingPlans", readingPlans);
+  saveData("scriptureNotes", scriptureNotes);
+}
+
+
+/* ==========================================
+   NAVIGATION
+========================================== */
+
+
+function navigateTo(section) {
+  console.log("Navigation requested:", section);
+}
+
+let activeQuickAction = null;
+
+function openQuickAction(action) {
+  const workspace = document.getElementById("quickActionWorkspace");
+  const noteBrowser = document.querySelector(".note-browser");
+  const memorizationWorkspace = document.getElementById("memorizationWorkspace");
+
+  if (!workspace || !noteBrowser || !memorizationWorkspace) return;
+
+  // Clicking the currently open action closes the workspace.
+  if (activeQuickAction === action) {
+    workspace.hidden = true;
+    noteBrowser.hidden = true;
+    memorizationWorkspace.hidden = true;
+    activeQuickAction = null;
+    return;
+  }
+
+  // Show only the workspace that was selected.
+  noteBrowser.hidden = action !== "notes";
+  memorizationWorkspace.hidden = action !== "memorization";
+
+  workspace.hidden = false;
+  activeQuickAction = action;
+}
+
+
+/* ==========================================
+   READING PLAN CREATION
+========================================== */
+
+function createReadingPlan(name, description, selectedBooks, startDate) {
+  const newPlan = {
+    id: crypto.randomUUID(),
+    name: name.trim(),
+    description: description.trim(),
+    startDate: startDate,
+    selectedBooks: selectedBooks,
+    completedBooks: [],
+    completionDate: null,
+    reflections: "",
+    status: "active"
+  };
+
+  readingPlans.push(newPlan);
+
+  saveJournalData();
+
+  console.log("Reading plan created:", newPlan);
+
+  return newPlan;
+}
+
+/* ==========================================
+   DISPLAY READING PLANS
+========================================== */
+
+function renderReadingPlans() {
+  const plansList = document.getElementById("readingPlansList");
+  const completedList = document.getElementById("completedReadingPlansList");
+
+  if (!plansList || !completedList) return;
+
+  const activePlans = readingPlans.filter(plan => plan.status !== "completed");
+  const completedPlans = readingPlans.filter(plan => plan.status === "completed");
+
+  function createPlanCard(plan) {
+    const totalBooks = plan.selectedBooks.length;
+    const completedBooks = plan.completedBooks.length;
+
+    return `
+      <article class="journey-placeholder">
+        <p class="placeholder-title">${plan.name}</p>
+        <p class="placeholder-description">
+          ${plan.description || "Personal reading plan"}
+        </p>
+        <p class="plan-book-count">
+          ${completedBooks} / ${totalBooks} books completed
+        </p>
+        <button
+          type="button"
+          class="section-button"
+          onclick="openReadingPlan('${plan.id}')"
+        >
+          Open Plan
+        </button>
+      </article>
+    `;
+  }
+
+  plansList.innerHTML = activePlans.length
+    ? activePlans.map(createPlanCard).join("")
+    : `
+      <div class="journey-placeholder">
+        <p class="placeholder-title">No active reading plans</p>
+        <p class="placeholder-description">
+          Create a reading plan to begin your next study.
+        </p>
+      </div>
+    `;
+
+  completedList.innerHTML = completedPlans.length
+    ? completedPlans.map(createPlanCard).join("")
+    : `
+      <p class="placeholder-description">
+        Your completed plans will appear here.
+      </p>
+    `;
+}
+
+/* ==========================================
+   BOOK COMPLETION TRACKING
+========================================== */
+
+function toggleCompletedBook(planId, bookName) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (!plan) return;
+
+  if (plan.completedBooks.includes(bookName)) {
+    plan.completedBooks = plan.completedBooks.filter(
+      name => name !== bookName
+    );
+  } else {
+    plan.completedBooks.push(bookName);
+  }
+
+  const allBooksCompleted =
+    plan.completedBooks.length === plan.selectedBooks.length;
+
+  if (allBooksCompleted) {
+    plan.completionDate = new Date().toLocaleDateString("en-CA");
+    plan.status = "completed";
+  } else {
+    plan.completionDate = null;
+    plan.status = "active";
+  }
+
+  saveJournalData();
+  openReadingPlan(planId);
+}
+/* ==========================================
+   OPEN A READING PLAN
+========================================== */
+
+function openReadingPlan(planId) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (!plan) return;
+
+  const plansList = document.getElementById("readingPlansList");
+
+  plansList.innerHTML = `
+    <div class="journey-card">
+
+      <button
+        type="button"
+        class="section-button"
+        onclick="renderReadingPlans()"
+      >
+        Back to Reading Plans
+      </button>
+
+      <div class="journey-intro">
+        <h3>${plan.name}</h3>
+       <p>${plan.description || "Personal reading plan"}</p>
+        <p>Started: ${plan.startDate}</p>
+       <p>Status: ${plan.status === "completed" ? "Completed" : "Active"}</p>
+       ${plan.completionDate
+      ? `<p>Completed: ${plan.completionDate}</p>`
+     : ""}
+     <p>${plan.completedBooks.length} of ${plan.selectedBooks.length} books completed</p>
+    </div>
+
+      <div class="plan-detail-books">
+        ${plan.selectedBooks.map(bookName => {
+          const isCompleted = plan.completedBooks.includes(bookName);
+
+          return `
+            <label class="plan-book-option">
+              <input
+                type="checkbox"
+                ${isCompleted ? "checked" : ""}
+                onchange="toggleCompletedBook('${plan.id}', '${bookName}')"
+              >
+              <span>${bookName}</span>
+            </label>
+          `;
+        }).join("")}
+      </div>
+      <div class="plan-reflections">
+        <h3>Reflections</h3>
+        <p>Record your thoughts, observations, and reflections from this reading plan.</p>
+
+        <textarea
+          id="planReflections"
+          placeholder="Write your reflections here..."
+          oninput="savePlanReflections('${plan.id}', this.value)"
+        ></textarea>
+      </div>
+    </div>
+  `;
+
+  const reflectionsField = document.getElementById("planReflections");
+  if (reflectionsField) {
+    reflectionsField.value = plan.reflections || "";
+  }
+}
+function savePlanReflections(planId, text) {
+  const plan = readingPlans.find(item => item.id === planId);
+  if (!plan) return;
+
+  plan.reflections = text;
+  saveJournalData();
+}
+/* ==========================================
+   READING PLAN BOOK SELECTION
+========================================== */
+
+let selectedPlanBooks = [];
+
+function renderPlanBookSelection() {
+  const selectionArea = document.getElementById("planBookSelection");
+
+  if (!selectionArea) return;
+
+  selectionArea.innerHTML = bibleBooks.map(book => `
+    <label class="plan-book-option">
+      <input
+        type="checkbox"
+        value="${book.name}"
+        ${selectedPlanBooks.includes(book.name) ? "checked" : ""}
+        onchange="togglePlanBook('${book.name}')"
+      >
+      <span>${book.name}</span>
+    </label>
+  `).join("");
+
+  updateSelectedBookCount();
+}
+
+function togglePlanBook(bookName) {
+  if (selectedPlanBooks.includes(bookName)) {
+    selectedPlanBooks = selectedPlanBooks.filter(name => name !== bookName);
+  } else {
+    selectedPlanBooks.push(bookName);
+  }
+
+  updateSelectedBookCount();
+}
+
+function updateSelectedBookCount() {
+  const countDisplay = document.getElementById("selectedBookCount");
+
+  if (!countDisplay) return;
+
+  countDisplay.textContent =
+    `${selectedPlanBooks.length} books selected`;
+}
+
+function selectPlanBooks(testament) {
+  if (testament === "ALL") {
+    selectedPlanBooks = bibleBooks.map(book => book.name);
+  } else {
+    selectedPlanBooks = bibleBooks
+      .filter(book => book.testament === testament)
+      .map(book => book.name);
+  }
+
+  renderPlanBookSelection();
+}
+/* ==========================================
+   DATABASE CHECK
+========================================== */
+
+console.log("Bible database loaded:", bibleBooks.length, "books");
+console.log("Reading records:", readingLog);
+console.log("Memorization records:", memorizationLog);
+console.log("SCRIPTURE JOURNAL IS WORKING");
+
+/* ==========================================
+   NAVIGATION UPDATE
+========================================== */
+
+function navigateTo(section) {
+  const readingSection = document.getElementById("readingSection");
+
+  if (section === "reading" || section === "books") {
+  readingSection.hidden = false;
+  renderReadingPlans();
+
+    readingSection.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+    return;
+  }
+
+  if (section === "home") {
+    readingSection.hidden = true;
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }
+
+  console.log("Navigation requested:", section);
+}
+
+/* ==========================================
+   READING PLAN FORM
+========================================== */
+function toggleCreatePlanForm() {
+  const createPlanArea = document.getElementById("createPlanArea");
+
+  if (!createPlanArea) return;
+
+  createPlanArea.hidden = !createPlanArea.hidden;
+}
+function initializeReadingPlanForm() {
+  const form = document.getElementById("readingPlanForm");
+
+  if (!form) return;
+
+const createPlanArea = document.getElementById("createPlanArea");
+if (createPlanArea) {
+  createPlanArea.hidden = true;
+}
+  const startDateInput = document.getElementById("planStartDate");
+
+  if (startDateInput && !startDateInput.value) {
+    startDateInput.value = new Date().toLocaleDateString("en-CA");
+  }
+
+  renderPlanBookSelection();
+
+  form.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const name = document.getElementById("planName").value;
+    const description = document.getElementById("planDescription").value;
+    const startDate = document.getElementById("planStartDate").value;
+
+    if (selectedPlanBooks.length === 0) {
+      alert("Please select at least one Bible book.");
+      return;
+    }
+
+    createReadingPlan(
+      name,
+      description,
+      selectedPlanBooks,
+      startDate
+    );
+
+    form.reset();
+    document.getElementById("createPlanArea").hidden = true;
+    selectedPlanBooks = [];
+
+    startDateInput.value = new Date().toLocaleDateString("en-CA");
+
+    renderPlanBookSelection();
+    renderReadingPlans();
+
+    alert("Your reading plan has been created!");
+  });
+}
+
+initializeReadingPlanForm();
+
+
+/* ==========================================
+   NOTE BROWSER: NEW NOTE FORM
+========================================== */
+
+
+let editingScriptureNoteId = null;
+
+function openNewNoteForm(noteId = null) {
+  const noteArea = document.getElementById("newNoteArea");
+
+  if (!noteArea) return;
+
+  const noteToEdit = noteId
+    ? scriptureNotes.find(note => note.id === noteId)
+    : null;
+
+  if (noteId && !noteToEdit) {
+    alert("Could not find that note.");
+    return;
+  }
+
+  editingScriptureNoteId = noteToEdit ? noteToEdit.id : null;
+
+  noteArea.hidden = false;
+
+  noteArea.innerHTML = `
+    <form id="scriptureNoteForm">
+
+      <label for="noteBook">Bible Book</label>
+      <select id="noteBook" required>
+        <option value="">Choose a book</option>
+        ${bibleBooks.map(book => `
+          <option value="${book.name}">${book.name}</option>
+        `).join("")}
+      </select>
+
+      <label for="noteChapter">Chapter</label>
+      <select id="noteChapter" required disabled>
+        <option value="">Choose a book first</option>
+      </select>
+
+      <label for="noteContent">Your Note</label>
+      <textarea
+        id="noteContent"
+        placeholder="Write your thoughts, observations, and reflections..."
+        rows="8"
+        required
+      ></textarea>
+
+      <button type="submit" class="section-button">
+        ${noteToEdit ? "Save Changes" : "Save Note"}
+      </button>
+
+    </form>
+  `;
+
+  const bookSelect = document.getElementById("noteBook");
+  const chapterSelect = document.getElementById("noteChapter");
+  const contentInput = document.getElementById("noteContent");
+
+  bookSelect.addEventListener("change", function() {
+    const selectedBook = bibleBooks.find(book => book.name === this.value);
+
+    chapterSelect.innerHTML = '<option value="">Choose a chapter</option>';
+
+    if (!selectedBook) {
+      chapterSelect.disabled = true;
+      return;
+    }
+
+    chapterSelect.disabled = false;
+
+    for (let chapter = 1; chapter <= selectedBook.chapters; chapter++) {
+      chapterSelect.innerHTML += `
+        <option value="${chapter}">${chapter}</option>
+      `;
+    }
+  });
+
+  if (noteToEdit) {
+    bookSelect.value = noteToEdit.book;
+    bookSelect.dispatchEvent(new Event("change"));
+    chapterSelect.value = noteToEdit.chapter;
+    contentInput.value = noteToEdit.content;
+  }
+
+  document.getElementById("scriptureNoteForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const book = bookSelect.value;
+    const chapter = Number(chapterSelect.value);
+    const content = contentInput.value.trim();
+
+    if (!book || !chapter || !content) {
+      alert("Please select a book, chapter, and write your note.");
+      return;
+    }
+
+    if (editingScriptureNoteId) {
+      const existingNote = scriptureNotes.find(
+        note => note.id === editingScriptureNoteId
+      );
+
+      if (!existingNote) return;
+
+      existingNote.book = book;
+      existingNote.chapter = chapter;
+      existingNote.content = content;
+
+      alert("Your Scripture note has been updated!");
+    } else {
+      scriptureNotes.push({
+        id: crypto.randomUUID(),
+        book: book,
+        chapter: chapter,
+        content: content,
+        createdAt: new Date().toISOString()
+      });
+
+      alert("Your Scripture note has been saved!");
+    }
+
+    saveJournalData();
+
+    noteArea.hidden = true;
+    noteArea.innerHTML = "";
+    editingScriptureNoteId = null;
+
+    renderNoteSearchResults();
+  });
+}
+
+function editScriptureNote(noteId) {
+  openNewNoteForm(noteId);
+}
+
+
+function deleteScriptureNote(noteId) {
+  const noteToDelete = scriptureNotes.find(
+    note => note.id === noteId
+  );
+
+  if (!noteToDelete) {
+    alert("Could not find that reading note.");
+    return;
+  }
+
+  const confirmed = confirm(
+    `Are you sure you want to delete your note for ${noteToDelete.book} ${noteToDelete.chapter}? This cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  scriptureNotes = scriptureNotes.filter(
+    note => note.id !== noteId
+  );
+
+  saveJournalData();
+  renderNoteSearchResults();
+
+  alert("Your Scripture note has been deleted.");
+}
+
+function deleteMemorizationPassage(passageId) {
+  const passageToDelete = memorizationLog.find(
+    passage => passage.id === passageId
+  );
+
+  if (!passageToDelete) {
+    alert("Could not find that memorization passage.");
+    return;
+  }
+
+  const reference =
+    `${passageToDelete.book} ${passageToDelete.chapter}:${passageToDelete.startVerse}` +
+    (passageToDelete.endVerse ? `-${passageToDelete.endVerse}` : "");
+
+  const confirmed = confirm(
+    `Are you sure you want to delete ${reference}? This cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  memorizationLog = memorizationLog.filter(
+    passage => passage.id !== passageId
+  );
+
+  saveJournalData();
+  renderMemorizationPassages();
+  renderNoteSearchResults();
+
+  alert("Your memorization passage has been deleted.");
+}
+
+
+const newNoteButton = document.getElementById("toggleNewNote");
+
+if (newNoteButton) {
+  newNoteButton.addEventListener("click", () => openNewNoteForm());
+}
+
+
+/* ==========================================
+   NOTE BROWSER: SEARCH NOTES
+========================================== */
+
+function renderNoteSearchResults() {
+  const resultsArea = document.getElementById("noteSearchResults");
+
+  if (!resultsArea) return;
+
+  const typeFilter = document.getElementById("noteTypeFilter")?.value || "all";
+
+  // Combine ordinary notes and memorization passages.
+  const allEntries = [
+    ...scriptureNotes.map(note => ({
+      ...note,
+      isMemorization: false
+    })),
+
+    ...memorizationLog.map(passage => ({
+      ...passage,
+      content: passage.text,
+      reference: `${passage.book} ${passage.chapter}:${passage.startVerse}` +
+        (passage.endVerse ? `-${passage.endVerse}` : ""),
+      isMemorization: true
+    }))
+  ];
+
+  // Filter entries by the selected category.
+  const filteredEntries = allEntries.filter(entry => {
+    return (
+      typeFilter === "all" ||
+      (typeFilter === "notes" && !entry.isMemorization) ||
+      (typeFilter === "memorization" && entry.isMemorization)
+    );
+  });
+
+  // Sort entries in Bible book and chapter order.
+  const bookOrder = bibleBooks.map(book => book.name);
+
+  filteredEntries.sort((a, b) => {
+    const bookDifference =
+      bookOrder.indexOf(a.book) - bookOrder.indexOf(b.book);
+
+    if (bookDifference !== 0) return bookDifference;
+
+    return a.chapter - b.chapter;
+  });
+
+  if (filteredEntries.length === 0) {
+    resultsArea.innerHTML = `
+      <p class="placeholder-description">
+        No saved entries in this category yet.
+      </p>
+    `;
+    return;
+  }
+
+  resultsArea.innerHTML = filteredEntries.map(entry => `
+    <article class="journey-placeholder note-card">
+
+      ${entry.isMemorization ? `
+        <span class="memorization-marker">*</span>
+      ` : ""}
+
+      <p class="placeholder-title">
+        ${entry.isMemorization ? entry.reference : `${entry.book} ${entry.chapter}`}
+      </p>
+
+      ${entry.isMemorization && entry.translation ? `
+        <p>${entry.translation}</p>
+      ` : ""}
+
+      <p class="placeholder-description">${entry.content}</p>
+
+      <p class="note-date">
+        ${new Date(entry.createdAt).toLocaleDateString()}
+      </p>
+
+            <div class="note-card-actions">
+        <button type="button" class="section-button"
+          onclick="${entry.isMemorization
+            ? `editMemorizationPassage('${entry.id}')`
+            : `editScriptureNote('${entry.id}')`}">
+          Edit
+        </button>
+
+        <button type="button" class="section-button"
+          onclick="${entry.isMemorization
+            ? `deleteMemorizationPassage('${entry.id}')`
+            : `deleteScriptureNote('${entry.id}')`}">
+          Delete
+        </button>
+      </div>
+  `).join("");
+}
+
+
+const noteTypeFilter = document.getElementById("noteTypeFilter");
+
+if (noteTypeFilter) {
+  noteTypeFilter.addEventListener("change", renderNoteSearchResults);
+}
+
+// Display all saved entries when the page loads.
+renderNoteSearchResults();
+
+/* ==========================================
+   RECORD SCRIPTURE - SAVE AND DISPLAY
+========================================== */
+
+
+function renderMemorizationPassages() {
+  const passageList = document.getElementById("memorizationPassageList");
+
+  if (!passageList) return;
+
+  const savedPassages = memorizationLog.filter(
+    passage => passage.status !== "completed"
+  );
+
+  if (savedPassages.length === 0) {
+    passageList.innerHTML = `
+      <p class="placeholder-description">
+        Your saved passages will appear here.
+      </p>
+    `;
+    return;
+  }
+
+  passageList.innerHTML = "";
+
+  savedPassages.forEach(passage => {
+    const card = document.createElement("article");
+    card.className = "journey-placeholder note-card";
+
+    const reference = document.createElement("h4");
+    reference.textContent =
+      `${passage.book} ${passage.chapter}:${passage.startVerse}` +
+      (passage.endVerse ? `-${passage.endVerse}` : "");
+
+    const translation = document.createElement("p");
+    translation.textContent = passage.translation;
+
+    const scriptureText = document.createElement("p");
+    scriptureText.textContent = passage.text;
+    scriptureText.className = "placeholder-description";
+
+    const date = document.createElement("p");
+    date.textContent = `Added ${new Date(passage.createdAt).toLocaleDateString()}`;
+    date.className = "note-date";
+
+    const marker = document.createElement("span");
+    marker.textContent = "*";
+    marker.className = "memorization-marker";
+
+    const actions = document.createElement("div");
+    actions.className = "note-card-actions";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "section-button";
+    editButton.textContent = "Edit";
+    editButton.addEventListener("click", () => {
+      editMemorizationPassage(passage.id);
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "section-button";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => {
+      deleteMemorizationPassage(passage.id);
+    });
+
+    actions.append(editButton, deleteButton);
+
+    card.append(reference, translation, scriptureText, date, marker, actions);
+    passageList.appendChild(card);
+  });
+}
+
+
+let editingMemorizationId = null;
+
+function editMemorizationPassage(passageId) {
+  const passage = memorizationLog.find(
+    item => item.id === passageId
+  );
+
+  if (!passage) {
+    alert("Could not find that memorization passage.");
+    return;
+  }
+
+  editingMemorizationId = passageId;
+
+  document.getElementById("memorizationBook").value = passage.book;
+
+  populateMemorizationChapters();
+
+  document.getElementById("memorizationChapter").value = passage.chapter;
+  document.getElementById("memorizationStartVerse").value = passage.startVerse;
+  document.getElementById("memorizationEndVerse").value = passage.endVerse || "";
+  document.getElementById("memorizationTranslation").value = passage.translation;
+  document.getElementById("memorizationText").value = passage.text;
+
+  document.getElementById("memorizationWorkspace").hidden = false;
+  document.querySelector(".note-browser").hidden = true;
+  document.getElementById("quickActionWorkspace").hidden = false;
+
+  document.getElementById("memorizationForm").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+const memorizationForm = document.getElementById("memorizationForm");
+
+if (memorizationForm) {
+  memorizationForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const existingPassage = editingMemorizationId
+      ? memorizationLog.find(passage => passage.id === editingMemorizationId)
+      : null;
+
+    const passageData = {
+      id: editingMemorizationId || Date.now().toString(),
+      book: document.getElementById("memorizationBook").value,
+      chapter: Number(document.getElementById("memorizationChapter").value),
+      startVerse: Number(document.getElementById("memorizationStartVerse").value),
+      endVerse: document.getElementById("memorizationEndVerse").value
+        ? Number(document.getElementById("memorizationEndVerse").value)
+        : null,
+      translation: document.getElementById("memorizationTranslation").value.trim(),
+      text: document.getElementById("memorizationText").value.trim(),
+      createdAt: existingPassage?.createdAt || new Date().toISOString(),
+      status: existingPassage?.status || "active"
+    };
+
+    if (
+      !passageData.book ||
+      !passageData.chapter ||
+      !passageData.startVerse ||
+      !passageData.translation ||
+      !passageData.text ||
+      (passageData.endVerse !== null &&
+        passageData.endVerse < passageData.startVerse)
+    ) {
+      alert("Please check your passage details.");
+      return;
+    }
+
+    if (editingMemorizationId) {
+      memorizationLog = memorizationLog.map(passage =>
+        passage.id === editingMemorizationId ? passageData : passage
+      );
+    } else {
+      memorizationLog.push(passageData);
+    }
+
+    saveJournalData();
+
+    renderMemorizationPassages();
+    renderNoteSearchResults();
+
+    memorizationForm.reset();
+    editingMemorizationId = null;
+
+    const chapterSelect = document.getElementById("memorizationChapter");
+    chapterSelect.innerHTML = '<option value="">Ch.</option>';
+
+    alert("Scripture passage saved.");
+  });
+}
+
+renderMemorizationPassages();

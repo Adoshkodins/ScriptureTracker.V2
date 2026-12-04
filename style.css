@@ -1,0 +1,1095 @@
+
+/* ==========================================
+   SCRIPTURE FIELD JOURNAL
+   Botanical / Earthy / Efficient
+========================================== */
+
+/* COLOR PALETTE */
+
+:root {
+  --background: #F6F3E8;
+  --surface: #E8DBA6;
+  --surface-dark: #151b06;
+
+  --forest: #636c40;
+  --forest-light: #373b32;
+
+  --sage: #373b32;
+  --sage-light: #c8ff00;
+
+  --earth: #0284ff;
+  --earth-light: #04ab1a;
+
+  --stone: #931fff;
+
+  --text: #373b32;
+  --text-muted: #4A382B;
+
+  --border: #C9BF98;
+}
+
+/* RESET */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+  padding-bottom: 95px;
+}
+
+/* SUBTLE BACKGROUND */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+
+  background:
+    radial-gradient(
+      circle at 10% 10%,
+      rgba(137, 146, 122, 0.10),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 90% 85%,
+      rgba(165, 138, 101, 0.10),
+      transparent 35%
+    );
+}
+
+/* ==========================================
+   HEADER
+========================================== */
+
+.app-header {
+  position: relative;
+  overflow: hidden;
+  background: #636c40;
+  color: #8A9468;
+  padding: 42px 22px 38px;
+}
+
+.header-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.app-header::before {
+  content: "✳";
+  position: absolute;
+  left: 5%;
+  top: -20px;
+  font-size: 150px;
+  color: rgba(247, 244, 236, 0.045);
+  transform: rotate(-20deg);
+}
+
+.app-header::after {
+  content: "✳";
+  position: absolute;
+  right: 5%;
+  bottom: -55px;
+  font-size: 180px;
+  color: rgba(247, 244, 236, 0.045);
+  transform: rotate(25deg);
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #b8c3b0;
+  margin: 0 0 10px;
+}
+
+.app-header h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 6vw, 46px);
+  line-height: 1.2;
+  font-weight: normal;
+  letter-spacing: -1px;
+  margin: 0;
+  color: var(--surface);
+}
+
+.header-subtitle {
+  margin: 10px 0 0;
+  color: #d3d9cc;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+/* ==========================================
+   MAIN LAYOUT
+========================================== */
+
+.dashboard-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 26px 20px 45px;
+}
+
+/* ==========================================
+   OVERVIEW STATISTICS
+========================================== */
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 36px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 3px 8px rgba(53, 74, 58, 0.035);
+  transition: transform 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+
+.card-label {
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.stat-number {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 42px;
+  line-height: 1.2;
+  font-weight: normal;
+  color: var(--forest);
+  margin: 0 0 7px;
+}
+
+.stat-description {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ==========================================
+   SECTION HEADINGS
+========================================== */
+
+.section-block {
+  margin-bottom: 36px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-kicker {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--sage);
+  font-weight: bold;
+  margin: 0 0 5px;
+}
+
+.section-heading h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 27px;
+  font-weight: normal;
+  color: var(--forest);
+  margin: 0;
+  line-height: 1.3;
+}
+
+/* ==========================================
+   OLD & NEW TESTAMENT PANELS
+========================================== */
+
+.testament-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.testament-card {
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 8px rgba(53, 74, 58, 0.035);
+}
+
+/* OLD TESTAMENT */
+
+.old-testament {
+  background: #D3D4C2;
+  border-color: #B4B69E;
+}
+
+.old-testament .testament-label {
+  color: #665546;
+}
+
+.old-testament .testament-count {
+  color: #4D5636;
+}
+
+.old-testament .progress-track {
+  background: #A0A387;
+}
+
+.old-testament .old-progress {
+  background: #8A9468;
+}
+
+/* NEW TESTAMENT */
+
+.new-testament {
+  background: #D6CCBA;
+  border-color: #B5A998;
+}
+
+.new-testament .testament-label {
+  color: #665546;
+}
+
+.new-testament .testament-count {
+  color: #4A382B;
+}
+
+.new-testament .progress-track {
+  background: #A99C8B;
+}
+
+.new-testament .new-progress {
+  background: #8F7F6B;
+}
+
+/* TESTAMENT HEADINGS */
+
+.testament-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.testament-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  font-weight: bold;
+  margin: 0 0 7px;
+}
+
+.testament-heading h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  line-height: 1.3;
+  font-weight: normal;
+  color: var(--text);
+  margin: 0;
+}
+
+.testament-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  border: 1px solid #BDBDBD;
+  color: var(--forest);
+  background: #F6F3E8;
+}
+
+/* TESTAMENT NUMBERS */
+
+.testament-count {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 40px;
+  line-height: 1.2;
+  font-weight: normal;
+  margin: 0 0 5px;
+}
+
+.testament-caption {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0 0 20px;
+}
+
+/* PROGRESS BARS */
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+.progress-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 22px;
+}
+
+/* TESTAMENT BUTTON */
+
+.section-button {
+  width: 100%;
+  border: 1px solid rgba(53, 74, 58, 0.18);
+  border-radius: 9px;
+  padding: 11px 14px;
+  background: rgba(247, 244, 236, 0.65);
+  color: var(--forest);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.section-button:hover {
+  background: #C4D0D6;
+}
+
+/* ==========================================
+   QUICK ACTIONS
+========================================== */
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.action-card {
+  text-align: left;
+  background: #D2B3A0;
+  border: 1px solid #C9A58F;
+  border-radius: 14px;
+  padding: 19px;
+  min-height: 145px;
+  cursor: pointer;
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+  box-shadow: 0 3px 8px rgba(53, 74, 58, 0.035);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.action-card:hover {
+  transform: translateY(-3px);
+  background: #C4D0D6;
+}
+
+.action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 33px;
+  height: 33px;
+  background: #e2e0d4;
+  color: #4A382B
+;
+  border-radius: 9px;
+  font-size: 20px;
+  margin-bottom: 13px;
+}
+
+.action-card:nth-child(2) .action-icon {
+  background: #e2e0d4
+;
+}
+
+.action-card:nth-child(3) .action-icon {
+  background: #e2e0d4;
+}
+
+.action-card:nth-child(4) .action-icon {
+  background: #e2e0d4
+;
+}
+
+.action-title {
+  display: block;
+  font-size: 13px;
+  font-weight: bold;
+  color: #33271F;
+  margin-bottom: 4px;
+}
+
+.action-description {
+  display: block;
+  font-size: 11px;
+  color: #33271F;
+  line-height: 1.5;
+}
+
+/* ==========================================
+   JOURNEY SECTION
+========================================== */
+
+.journey-card {
+  background: #e2e0d4;
+  border: 1px solid #D3D1C4;
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 3px 8px rgba(53, 74, 58, 0.035);
+}
+
+.journey-intro {
+  margin-bottom: 22px;
+}
+
+.journey-intro h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  font-weight: normal;
+  color: #4D5636;
+  margin: 0 0 8px;
+}
+
+.journey-intro p {
+  font-size: 12px;
+  color: #4D5636;
+  margin: 0;
+}
+
+/* PLACEHOLDER PANELS */
+
+.journey-placeholder {
+  background: #F0EFE7;
+  border: 1px solid #CDCBBD;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 14px;
+}
+
+.journey-placeholder:last-child {
+  margin-bottom: 0;
+}
+
+.placeholder-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  color: #33271F;
+  margin: 0 0 5px;
+}
+
+.placeholder-description {
+  font-size: 12px;
+  color: #33271F;
+  margin: 0;
+}
+
+/* ==========================================
+   BOTTOM NAVIGATION
+========================================== */
+
+.bottom-navigation {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+
+  background: var(--forest);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+  padding: 10px 8px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+
+  box-shadow: 0 -4px 15px rgba(255, 255, 255, 0.1);
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent;
+  border: none;
+  cursor: pointer;
+
+  min-width: 65px;
+  padding: 5px 10px;
+
+  color: #D3D4C2;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  gap: 3px;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  color: #F6F3E8;
+}
+
+.nav-symbol {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+/* ==========================================
+   RESPONSIVE: TABLETS
+========================================== */
+
+@media (max-width: 850px) {
+
+  .overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-grid .stat-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .quick-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+/* ==========================================
+   RESPONSIVE: PHONES
+========================================== */
+
+@media (max-width: 600px) {
+
+  body {
+    padding-bottom: 90px;
+  }
+
+  .app-header {
+    padding: 34px 20px 30px;
+  }
+
+  .app-header h1 {
+    font-size: 34px;
+  }
+
+  .eyebrow {
+    letter-spacing: 2px;
+    font-size: 9px;
+  }
+
+  .dashboard-container {
+    padding: 22px 15px 35px;
+  }
+
+  .overview-grid {
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+
+  .stat-card {
+    padding: 17px;
+    border-radius: 12px;
+  }
+
+  .stat-number {
+    font-size: 34px;
+  }
+
+  .card-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .stat-description {
+    font-size: 11px;
+  }
+
+  .section-block {
+    margin-bottom: 30px;
+  }
+
+  .section-heading h2 {
+    font-size: 24px;
+  }
+
+  .testament-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .testament-card {
+    padding: 21px;
+    border-radius: 14px;
+  }
+
+  .testament-heading h3 {
+    font-size: 24px;
+  }
+
+  .testament-count {
+    font-size: 36px;
+  }
+
+  .quick-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .action-card {
+    padding: 16px;
+    min-height: 140px;
+  }
+
+  .action-title {
+    font-size: 12px;
+  }
+
+  .action-description {
+    font-size: 10px;
+  }
+
+  .journey-card {
+    padding: 17px;
+  }
+
+  .journey-placeholder {
+    padding: 17px;
+  }
+
+  .bottom-navigation {
+    padding-top: 8px;
+  }
+
+  .nav-item {
+    min-width: 60px;
+  }
+
+}
+
+/* ==========================================
+   RESPONSIVE: VERY SMALL PHONES
+========================================== */
+
+@media (max-width: 360px) {
+
+  .dashboard-container {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  .stat-card {
+    padding: 14px;
+  }
+
+  .stat-number {
+    font-size: 30px;
+  }
+
+  .action-card {
+    padding: 13px;
+  }
+
+  .nav-item {
+    min-width: 50px;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+}
+
+/* COMPLETED CHAPTERS */
+.chapter-button.chapter-read {
+  background-color: #7b8768;
+  color: #ffffff;
+  border: 2px solid #7b8768;
+  font-weight: 700;
+}
+/* ==========================================
+   READING PLAN FORM
+========================================== */
+
+#readingPlanForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+#readingPlanForm label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+#readingPlanForm input[type="text"],
+#readingPlanForm input[type="date"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5d8cc;
+  border-radius: 8px;
+  background: #fff;
+  color: #354a3a;
+  font: inherit;
+}
+
+.plan-book-selection {
+  margin-top: 15px;
+}
+
+.plan-book-selection h4 {
+  margin-bottom: 12px;
+}
+
+.plan-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.plan-selection-actions button {
+  padding: 8px 12px;
+  border: 1px solid #7b8768;
+  border-radius: 8px;
+  background: transparent;
+  color: #354a3a;
+  cursor: pointer;
+}
+
+#planBookSelection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+  max-height: 350px;
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid #d5d8cc;
+  border-radius: 8px;
+}
+
+.plan-book-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+
+.plan-book-option input {
+  accent-color: #354a3a;
+}
+
+#selectedBookCount {
+  margin: 12px 0;
+  font-size: 0.9rem;
+  color: #354a3a;
+}
+/* READING PLAN CARD GRID */
+#readingPlansList,
+#completedReadingPlansList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+#readingPlansList .journey-placeholder,
+#completedReadingPlansList .journey-placeholder {
+  border-radius: 14px;
+  padding: 20px;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  #readingPlansList,
+  #completedReadingPlansList {
+    grid-template-columns: 1fr;
+  }
+}
+/* READING PLAN CARD COLORS */
+:root {
+  --plan-card-background: #f4f0e6;
+  --plan-card-border: #d5d8cc;
+  --plan-card-title: #354a3a;
+  --plan-card-text: #6b705c;
+  --plan-card-count: #354a3a;
+}
+#readingPlansList .journey-placeholder,
+#completedReadingPlansList .journey-placeholder {
+  background-color: var(--plan-card-background);
+  border: 1px solid var(--plan-card-border);
+  border-radius: 14px;
+}
+
+#readingPlansList .placeholder-title,
+#completedReadingPlansList .placeholder-title {
+  color: var(--plan-card-title);
+}
+
+#readingPlansList .placeholder-description,
+#completedReadingPlansList .placeholder-description {
+  color: var(--plan-card-text);
+}
+
+#readingPlansList .plan-book-count,
+#completedReadingPlansList .plan-book-count {
+  color: var(--plan-card-count);
+}
+
+/* READING PLAN BOOK CHECKLIST */
+.plan-detail-books {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.plan-detail-books .plan-book-option {
+  min-width: 0;
+}
+
+@media (max-width: 500px) {
+  .plan-detail-books {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================
+   QUICK ACTION WORKSPACE
+========================================== */
+
+.quick-action-workspace {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  padding: 32px;
+  background-color: #D0D9DD;
+  border: 1px solid #C4D0D6;
+  border-radius: 18px;
+  box-sizing: border-box;
+}
+
+.quick-action-workspace[hidden] {
+  display: none;
+}
+
+#quickActionWorkspaceContent {
+  width: 100%;
+}
+
+/* ==========================================
+   SCRIPTURE JOURNAL TEXT AREAS
+========================================== */
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 180px;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  resize: none;
+  overflow-y: hidden;
+  border: 1px solid #d5cfc2;
+  border-radius: 12px;
+  background-color: #faf8f3;
+  color: #354a3a;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.7;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+textarea:focus {
+  outline: none;
+  border-color: #b8755e;
+  box-shadow: 0 0 0 3px rgba(184, 117, 94, 0.13);
+}
+
+textarea::placeholder {
+  color: #999587;
+  opacity: 1;
+}
+/* ==========================================
+   RECORD SCRIPTURE FORM
+   CUSTOMIZABLE COLORS
+========================================== */
+
+:root {
+  --scripture-field-background: #faf8f3;
+  --scripture-field-text: #354a3a;
+  --scripture-field-border: #d5cfc2;
+  --scripture-field-focus: #b8755e;
+  --scripture-field-placeholder: #999587;
+}
+
+/* Input fields and book selection */
+
+#memorizationForm input,
+#memorizationForm select {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  box-sizing: border-box;
+
+  border: 1px solid var(--scripture-field-border);
+  border-radius: 12px;
+
+  background-color: var(--scripture-field-background);
+  color: var(--scripture-field-text);
+
+  font-family: inherit;
+  font-size: 15px;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Scripture text box */
+
+#memorizationForm textarea {
+  background-color: var(--scripture-field-background);
+  color: var(--scripture-field-text);
+  border-color: var(--scripture-field-border);
+}
+
+/* Focus appearance */
+
+#memorizationForm input:focus,
+#memorizationForm select:focus,
+#memorizationForm textarea:focus {
+  outline: none;
+  border-color: var(--scripture-field-focus);
+  box-shadow: 0 0 0 3px rgba(184, 117, 94, 0.13);
+}
+
+/* Placeholder text */
+
+#memorizationForm input::placeholder,
+#memorizationForm textarea::placeholder {
+  color: var(--scripture-field-placeholder);
+  opacity: 1;
+}
+/* Compact Scripture Reference Fields */
+
+.memorization-details-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.memorization-field {
+  min-width: 0;
+}
+
+.memorization-field input {
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .memorization-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.note-card {
+  position: relative;
+}
+
+.memorization-marker {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  color: #b8755e;
+  font-size: 22px;
+  font-weight: bold;
+  line-height: 1;
+}
+.note-browser-saved-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  width: 100%;
+}
+
+.note-browser-saved-controls details {
+  flex: 0 1 auto;
+  min-width: 200px;
+}
+
+.note-browser-saved-controls {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 5px;
+  width: 100%;
+}
+
+.note-browser-saved-controls details {
+  flex: 0 1 auto;
+  min-width: 200px;
+}
+/* Note and memorization card buttons */
+.note-card {
+  position: relative;
+  padding-bottom: 48px;
+}
+
+.note-card-actions {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 5px;
+  position: absolute;
+  bottom: 10px;
+  left: 14px;
+}
+
+.note-card-actions .section-button {
+  width: auto;
+  min-width: 0;
+  padding: 4px 9px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.2;
+  border-radius: 6px;
+}

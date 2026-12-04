@@ -1,0 +1,466 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#354a3a">
+  <title>Scripture Field Journal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <p class="eyebrow">YOUR PERSONAL FIELD JOURNAL</p>
+      <h1>Scripture Field Journal</h1>
+      <p class="header-subtitle">Read. Remember. Return.</p>
+    </div>
+  </header>
+
+  <!-- MAIN DASHBOARD -->
+  <main class="dashboard-container">
+
+    <!-- OVERALL STATISTICS -->
+    <section class="overview-grid" aria-label="Overall statistics">
+
+      <article class="stat-card">
+        <p class="card-label">Whole Bible</p>
+        <p class="stat-number" id="wholeBibleCount">0</p>
+        <p class="stat-description">Complete read-throughs</p>
+      </article>
+
+      <article class="stat-card">
+        <p class="card-label">Scripture Memorized</p>
+        <p class="stat-number" id="memorizedCount">0</p>
+        <p class="stat-description">Unique verses memorized</p>
+      </article>
+
+      <article class="stat-card">
+        <p class="card-label">Bible Memorized</p>
+        <p class="stat-number" id="memorizedPercentage">0%</p>
+        <p class="stat-description">Of the entire Bible</p>
+      </article>
+
+    </section>
+
+    <!-- READING PROGRESS -->
+    <section class="section-block" id="readingProgress">
+
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">THE SCRIPTURES</p>
+          <h2>Reading Progress</h2>
+        </div>
+      </div>
+
+      <div class="testament-grid">
+
+        <!-- OLD TESTAMENT -->
+        <article class="testament-card old-testament">
+
+          <div class="testament-heading">
+            <div>
+              <p class="testament-label">01 / THE FIRST COVENANT</p>
+              <h3>Old Testament</h3>
+            </div>
+            <span class="testament-symbol">OT</span>
+          </div>
+
+          <p class="testament-count" id="oldTestamentCount">0</p>
+          <p class="testament-caption">Complete read-throughs</p>
+
+          <div class="progress-track">
+            <div class="progress-fill old-progress" id="oldTestamentProgress"></div>
+          </div>
+
+          <div class="progress-details">
+            <span id="oldTestamentBooksRead">0 of 39 books</span>
+            <span id="oldTestamentPercentage">0%</span>
+          </div>
+
+          <button class="section-button" onclick="navigateTo('books')">
+            Browse Old Testament
+          </button>
+
+        </article>
+
+        <!-- NEW TESTAMENT -->
+        <article class="testament-card new-testament">
+
+          <div class="testament-heading">
+            <div>
+              <p class="testament-label">02 / THE NEW COVENANT</p>
+              <h3>New Testament</h3>
+            </div>
+            <span class="testament-symbol">NT</span>
+          </div>
+
+          <p class="testament-count" id="newTestamentCount">0</p>
+          <p class="testament-caption">Complete read-throughs</p>
+
+          <div class="progress-track">
+            <div class="progress-fill new-progress" id="newTestamentProgress"></div>
+          </div>
+
+          <div class="progress-details">
+            <span id="newTestamentBooksRead">0 of 27 books</span>
+            <span id="newTestamentPercentage">0%</span>
+          </div>
+
+          <button class="section-button" onclick="navigateTo('books')">
+            Browse New Testament
+          </button>
+
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- QUICK ACTIONS -->
+    <section class="section-block" id="quickActions">
+
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">YOUR NEXT STEP</p>
+          <h2>Quick Actions</h2>
+        </div>
+      </div>
+
+      
+<div class="quick-actions-grid">
+
+  <button class="action-card" onclick="navigateTo('reading')">
+    <span class="action-icon">+</span>
+    <span class="action-title">Log Reading</span>
+    <span class="action-description">Record today's reading</span>
+  </button>
+
+ <button class="action-card" onclick="openQuickAction('memorization')">
+    <span class="action-icon">+</span>
+    <span class="action-title">Record Scripture</span>
+    <span class="action-description">Save a passage to memorize</span>
+  </button>
+
+  <button class="action-card" onclick="openQuickAction('notes')">
+    <span class="action-icon">⌕</span>
+    <span class="action-title">Note Browser</span>
+    <span class="action-description">Search your reading notes</span>
+  </button>
+
+  <button class="action-card" onclick="navigateTo('review')">
+    <span class="action-icon">↻</span>
+    <span class="action-title">Review Verses</span>
+    <span class="action-description">Practice what you remember</span>
+  </button>
+
+</div>
+
+<!-- QUICK ACTION WORKSPACE -->
+<div id="quickActionWorkspace" class="quick-action-workspace" hidden>
+  <div id="quickActionWorkspaceContent">
+
+    <div class="note-browser">
+
+  <div class="note-browser-header">
+    <p class="section-kicker">YOUR SCRIPTURE JOURNAL</p>
+    <h3>Note Browser</h3>
+    <p>Search and revisit your Scripture notes.</p>
+  </div>
+
+  <div class="note-browser-create">
+    <button
+      type="button"
+      class="section-button"
+      id="toggleNewNote"
+    >
+      + New Note
+    </button>
+  </div>
+
+  <div id="newNoteArea" hidden></div>
+
+  <div class="note-browser-saved-controls">
+
+    <details id="noteSavedPassages" class="memorization-saved-dropdown">
+      <summary>Saved Passages</summary>
+
+      <div id="noteSearchResults" class="note-search-results">
+        <p class="placeholder-description">
+          Your saved entries will appear here.
+        </p>
+      </div>
+    </details>
+
+    <select id="noteTypeFilter">
+      <option value="all">All</option>
+      <option value="notes">Reading Notes</option>
+      <option value="memorization">Memorization</option>
+    </select>
+
+  </div>
+
+</div> <!-- closes note-browser -->
+
+    <!-- RECORD SCRIPTURE WORKSPACE -->
+    <div id="memorizationWorkspace" class="memorization-workspace" hidden>
+
+      <div class="note-browser-header">
+        <p class="section-kicker">YOUR SCRIPTURE JOURNAL</p>
+        <h3>Record Scripture</h3>
+        <p>Save passages you want to commit to memory.</p>
+      </div>
+
+      <div id="memorizationFormArea">
+
+  <form id="memorizationForm">
+
+    <label for="memorizationBook">Bible Book</label>
+    <select id="memorizationBook" required>
+      <option value="">Choose a book</option>
+    </select>
+<div class="memorization-details-grid">
+
+  <div class="memorization-field">
+    <label for="memorizationChapter">Chapter</label>
+<select id="memorizationChapter" required>
+  <option value="">Ch.</option>
+</select>
+  </div>
+
+  <div class="memorization-field">
+    <label for="memorizationStartVerse">Starting Verse</label>
+    <input
+      type="number"
+      id="memorizationStartVerse"
+      min="1"
+      placeholder="Start"
+      required
+    >
+  </div>
+
+  <div class="memorization-field">
+    <label for="memorizationEndVerse">Ending Verse</label>
+    <input
+      type="number"
+      id="memorizationEndVerse"
+      min="1"
+      placeholder="End"
+    >
+  </div>
+
+  <div class="memorization-field">
+    <label for="memorizationTranslation">Translation</label>
+    <input
+      type="text"
+      id="memorizationTranslation"
+      placeholder="ESV"
+      required
+    >
+  </div>
+
+</div>
+
+    <label for="memorizationText">Scripture Text</label>
+    <textarea
+      id="memorizationText"
+      placeholder="Type or paste the Scripture passage here..."
+      required
+    ></textarea>
+
+    <button type="submit" class="section-button">
+      Save Scripture
+    </button>
+
+    </form>
+
+</div> <!-- closes memorizationFormArea -->
+
+<details id="memorizationSavedPassages" class="memorization-saved-dropdown">
+        <summary>Saved Passages</summary>
+
+        <div id="memorizationPassageList">
+          <p class="placeholder-description">
+            Your saved passages will appear here.
+          </p>
+        </div>
+
+      </details>
+
+    </div> <!-- closes memorizationWorkspace -->
+  </div> <!-- closes quickActionWorkspaceContent -->
+</div> <!-- closes quickActionWorkspace -->
+
+</section>
+
+
+    <!-- ACTIVITY AND PROGRESS -->
+    <section class="section-block" id="activityOverview">
+
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">THE LONG VIEW</p>
+          <h2>Your Journey</h2>
+        </div>
+      </div>
+
+      <div class="journey-card">
+
+        <div class="journey-intro">
+          <h3>A record of your time in Scripture</h3>
+          <p>
+            Your reading activity, memorization growth, and milestones
+            will be gathered here.
+          </p>
+        </div>
+
+        <div class="journey-placeholder" id="activityCalendar">
+          <p class="placeholder-title">Reading Activity</p>
+          <p class="placeholder-description">
+            Your reading calendar will appear here.
+          </p>
+        </div>
+
+        <div class="journey-placeholder" id="statisticsOverview">
+          <p class="placeholder-title">Progress & Milestones</p>
+          <p class="placeholder-description">
+            Your statistics and achievements will appear here.
+          </p>
+        </div>
+
+      </div>
+
+    </section>
+
+        <!-- READING SECTION -->
+    <section class="section-block" id="readingSection" hidden>
+
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">YOUR READING RECORD</p>
+          <h2>Read Through Scripture</h2>
+        </div>
+      </div>
+
+      <!-- READING PLANS -->
+<div class="reading-plans-area">
+
+  <div class="section-heading">
+    <div>
+      <p class="section-kicker">YOUR STUDIES</p>
+      <h3>Reading Plans</h3>
+    </div>
+  </div>
+
+  <div id="readingPlansList"></div>
+  <details id="completedPlansSection">
+  <summary>Completed Plans</summary>
+  <div id="completedReadingPlansList"></div>
+</details>
+<!-- CREATE A READING PLAN -->
+ <button
+  type="button"
+  class="section-button"
+  id="toggleCreatePlan"
+  onclick="toggleCreatePlanForm()"
+>
+  + New Reading Plan
+</button>
+<div class="journey-card" id="createPlanArea">
+
+  <div class="journey-intro">
+    <h3>Create a Reading Plan</h3>
+    <p>Choose the books you want to read and begin a new study.</p>
+  </div>
+
+  <form id="readingPlanForm">
+
+    <label for="planName">Plan Name</label>
+    <input
+      type="text"
+      id="planName"
+      placeholder="Example: My First Bible Read-Through"
+      required
+    >
+
+    <label for="planDescription">Description (optional)</label>
+    <input
+      type="text"
+      id="planDescription"
+      placeholder="A little about this reading plan..."
+    >
+
+    <label for="planStartDate">Start Date</label>
+    <input
+      type="date"
+      id="planStartDate"
+      required
+    >
+
+    <div class="plan-book-selection">
+      <h4>Select Books</h4>
+
+      <div class="plan-selection-actions">
+        <button type="button" onclick="selectPlanBooks('ALL')">
+          Entire Bible
+        </button>
+
+        <button type="button" onclick="selectPlanBooks('OT')">
+          Old Testament
+        </button>
+
+        <button type="button" onclick="selectPlanBooks('NT')">
+          New Testament
+        </button>
+      </div>
+
+      <div id="planBookSelection"></div>
+
+      <p id="selectedBookCount">0 books selected</p>
+    </div>
+
+    <button type="submit" class="section-button">
+      Create Reading Plan
+    </button>
+
+  </form>
+
+</div>
+</div>
+    </section> <!-- closes readingSection -->
+
+  </main> <!-- closes dashboard-container -->
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-navigation" aria-label="Main navigation">
+
+    <button class="nav-item active" onclick="navigateTo('home')">
+      <span class="nav-symbol">⌂</span>
+      <span>Home</span>
+    </button>
+
+    <button class="nav-item" onclick="navigateTo('reading')">
+      <span class="nav-symbol">▤</span>
+      <span>Reading</span>
+    </button>
+
+    <button class="nav-item" onclick="navigateTo('memorization')">
+      <span class="nav-symbol">✳</span>
+      <span>Memory</span>
+    </button>
+
+    <button class="nav-item" onclick="navigateTo('statistics')">
+      <span class="nav-symbol">⌁</span>
+      <span>Stats</span>
+    </button>
+
+  </nav>
+
+  <!-- JAVASCRIPT -->
+  <script src="script.js"></script>
+
+</body>
+</html>
