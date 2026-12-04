@@ -1149,3 +1149,7 @@ textarea::placeholder {
   padding: 0 10px;
   font-size: 12px;
 }
+/* Memorized passage marker (flower) */
+.memorization-marker.memorized-marker {
+  color: var(--forest);
+}

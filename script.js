@@ -754,6 +754,33 @@ function deleteMemorizationPassage(passageId) {
   alert("Your memorization passage has been deleted.");
 }
 
+function completeMemorizationPassage(passageId) {
+  const passage = memorizationLog.find(
+    item => item.id === passageId
+  );
+
+  if (!passage) {
+    alert("Could not find that memorization passage.");
+    return;
+  }
+
+  const reference =
+    `${passage.book} ${passage.chapter}:${passage.startVerse}` +
+    (passage.endVerse ? `-${passage.endVerse}` : "");
+
+  const confirmed = confirm(
+    `Mark ${reference} as memorized? It will leave your active list but stay saved for review.`
+  );
+
+  if (!confirmed) return;
+
+  passage.status = "completed";
+  passage.completedAt = new Date().toISOString();
+
+  saveJournalData();
+  renderMemorizationPassages();
+  renderNoteSearchResults();
+}
 
 const newNoteButton = document.getElementById("toggleNewNote");
 
@@ -822,9 +849,11 @@ function renderNoteSearchResults() {
   resultsArea.innerHTML = filteredEntries.map(entry => `
     <article class="journey-placeholder note-card">
 
-      ${entry.isMemorization ? `
-        <span class="memorization-marker">*</span>
-      ` : ""}
+            ${entry.isMemorization
+        ? (entry.status === "completed"
+            ? `<span class="memorization-marker memorized-marker">❀</span>`
+            : `<span class="memorization-marker">❀</span>`)
+        : ""}
 
       <p class="placeholder-title">
         ${entry.isMemorization ? entry.reference : `${entry.book} ${entry.chapter}`}
@@ -915,7 +944,7 @@ function renderMemorizationPassages() {
     date.className = "note-date";
 
     const marker = document.createElement("span");
-    marker.textContent = "*";
+    marker.textContent = "❀";
     marker.className = "memorization-marker";
 
     const actions = document.createElement("div");
@@ -937,7 +966,15 @@ function renderMemorizationPassages() {
       deleteMemorizationPassage(passage.id);
     });
 
-    actions.append(editButton, deleteButton);
+     const completeButton = document.createElement("button");
+    completeButton.type = "button";
+    completeButton.className = "section-button";
+    completeButton.textContent = "Complete";
+    completeButton.addEventListener("click", () => {
+      completeMemorizationPassage(passage.id);
+    });
+
+    actions.append(editButton, deleteButton, completeButton);
 
     card.append(reference, translation, scriptureText, date, marker, actions);
     passageList.appendChild(card);
