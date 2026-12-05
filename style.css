@@ -1184,3 +1184,17 @@ textarea::placeholder {
   margin-top: 8px;
   color: #b8755e;
 }
+
+/* ==========================================
+   FORM BUTTONS: DELETE AND SAVE ON ONE LINE
+========================================== */
+
+.form-button-row {
+  display: flex;
+  gap: 8px;
+}
+
+.form-button-row .section-button {
+  flex: 1;
+  margin-top: 0;
+}

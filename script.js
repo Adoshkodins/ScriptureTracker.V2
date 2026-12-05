@@ -616,9 +616,17 @@ function openNewNoteForm(noteId = null) {
         required
       ></textarea>
 
-      <button type="submit" class="section-button">
-        ${noteToEdit ? "Save Changes" : "Save Note"}
-      </button>
+            <div class="form-button-row">
+        ${noteToEdit ? `
+          <button type="button" class="section-button delete-button" id="deleteNoteButton">
+            Delete
+          </button>
+        ` : ""}
+
+        <button type="submit" class="section-button">
+          ${noteToEdit ? "Save Changes" : "Save Note"}
+        </button>
+      </div>
 
     </form>
   `;
@@ -653,6 +661,23 @@ function openNewNoteForm(noteId = null) {
     contentInput.value = noteToEdit.content;
   }
 
+    const deleteNoteButton = document.getElementById("deleteNoteButton");
+
+  if (deleteNoteButton) {
+    deleteNoteButton.addEventListener("click", () => {
+      deleteScriptureNote(editingScriptureNoteId);
+
+      // If you confirmed the delete, close the form.
+      const stillExists = scriptureNotes.some(note => note.id === editingScriptureNoteId);
+
+      if (!stillExists) {
+        noteArea.hidden = true;
+        noteArea.innerHTML = "";
+        editingScriptureNoteId = null;
+      }
+    });
+  }
+  
   document.getElementById("scriptureNoteForm").addEventListener("submit", function(event) {
     event.preventDefault();
 
@@ -876,19 +901,19 @@ function renderNoteSearchResults() {
         ${new Date(entry.createdAt).toLocaleDateString()}
       </p>
 
-            <div class="note-card-actions">
+              <div class="note-card-actions">
+        ${entry.isMemorization ? `
+          <select class="rating-select" aria-label="Memorization rating"
+            onchange="setMemorizationRating('${entry.id}', this.value)">
+            ${ratingOptionsHTML(getRatingValue(entry))}
+          </select>
+        ` : ""}
+
         <button type="button" class="section-button"
           onclick="${entry.isMemorization
             ? `editMemorizationPassage('${entry.id}')`
             : `editScriptureNote('${entry.id}')`}">
           Edit
-        </button>
-
-         <button type="button" class="section-button"
-          onclick="${entry.isMemorization
-            ? `deleteMemorizationPassage('${entry.id}')`
-            : `deleteScriptureNote('${entry.id}')`}">
-          Delete
         </button>
       </div>
     </article>
@@ -979,15 +1004,7 @@ function renderMemorizationPassages() {
       editMemorizationPassage(passage.id);
     });
 
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "section-button";
-    deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", () => {
-      deleteMemorizationPassage(passage.id);
-    });
-
-         actions.append(createRatingSelect(passage), editButton, deleteButton);
+      actions.append(createRatingSelect(passage), editButton);
 
     card.append(reference, translation, scriptureText, date, marker, actions);
     passageList.appendChild(card);
@@ -996,6 +1013,9 @@ function renderMemorizationPassages() {
 
 
 let editingMemorizationId = null;
+
+// Which workspace you clicked Edit from, so saving can take you back.
+let memorizationEditReturnTo = null;
 
 function editMemorizationPassage(passageId) {
   const passage = memorizationLog.find(
@@ -1008,7 +1028,9 @@ function editMemorizationPassage(passageId) {
   }
 
   editingMemorizationId = passageId;
-
+  
+  memorizationEditReturnTo = activeQuickAction;
+  
   document.getElementById("memorizationBook").value = passage.book;
 
   populateMemorizationChapters();
