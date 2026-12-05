@@ -1140,15 +1140,6 @@ textarea::placeholder {
   cursor: pointer;
 }
 
-.note-browser-saved-controls #noteTypeFilter {
-  position: absolute;
-  top: 0;
-  left: 160px;
-  height: 32px;
-  width: 130px;
-  padding: 0 10px;
-  font-size: 12px;
-}
 /* Memorized passage marker (flower) */
 .memorization-marker.memorized-marker {
   color: var(--forest);
@@ -1197,4 +1188,46 @@ textarea::placeholder {
 .form-button-row .section-button {
   flex: 1;
   margin-top: 0;
+}
+
+/* ==========================================
+   SEARCH BOX + FILTER ROW
+========================================== */
+
+.search-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.search-input {
+  width: 220px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 10px;
+
+  border: 1px solid var(--scripture-field-border);
+  border-radius: 8px;
+
+  background-color: var(--scripture-field-background);
+  color: var(--scripture-field-text);
+
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--scripture-field-focus);
+  box-shadow: 0 0 0 3px rgba(184, 117, 94, 0.13);
+}
+
+.search-row #noteTypeFilter {
+  width: auto;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 11px;
 }

@@ -183,10 +183,26 @@
 
   <div id="newNoteArea" hidden></div>
 
-  <div class="note-browser-saved-controls">
+    <div class="note-browser-saved-controls">
 
     <details id="noteSavedPassages" class="memorization-saved-dropdown">
       <summary>Saved Passages</summary>
+
+      <div class="search-row">
+        <input
+          type="search"
+          id="noteSearchInput"
+          class="search-input"
+          placeholder="Search a word or verse..."
+          aria-label="Search notes and passages"
+        >
+
+        <select id="noteTypeFilter" aria-label="Filter entries">
+          <option value="all">All</option>
+          <option value="notes">Reading Notes</option>
+          <option value="memorization">Memorization</option>
+        </select>
+      </div>
 
       <div id="noteSearchResults" class="note-search-results">
         <p class="placeholder-description">
@@ -195,14 +211,7 @@
       </div>
     </details>
 
-    <select id="noteTypeFilter">
-      <option value="all">All</option>
-      <option value="notes">Reading Notes</option>
-      <option value="memorization">Memorization</option>
-    </select>
-
   </div>
-
 </div> <!-- closes note-browser -->
 
     <!-- RECORD SCRIPTURE WORKSPACE -->
@@ -310,7 +319,16 @@
       <div class="note-browser-header">
         <p class="section-kicker">YOUR SCRIPTURE JOURNAL</p>
         <h3>Review Verses</h3>
-        <p>Recite each passage from memory, then reveal it to check yourself.</p>
+      </div>
+
+            <div class="search-row">
+        <input
+          type="search"
+          id="reviewSearchInput"
+          class="search-input"
+          placeholder="Search a word or verse..."
+          aria-label="Search review verses"
+        >
       </div>
 
       <div id="reviewPassageList"></div>

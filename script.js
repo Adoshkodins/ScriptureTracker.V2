@@ -849,12 +849,15 @@ function renderNoteSearchResults() {
   ];
 
   // Filter entries by the selected category.
+    const searchText = document.getElementById("noteSearchInput")?.value || "";
+
   const filteredEntries = allEntries.filter(entry => {
-    return (
+    const matchesType =
       typeFilter === "all" ||
       (typeFilter === "notes" && !entry.isMemorization) ||
-      (typeFilter === "memorization" && entry.isMemorization)
-    );
+      (typeFilter === "memorization" && entry.isMemorization);
+
+    return matchesType && matchesSearch(entry, searchText);
   });
 
   // Sort entries in Bible book and chapter order.
@@ -872,7 +875,7 @@ function renderNoteSearchResults() {
   if (filteredEntries.length === 0) {
     resultsArea.innerHTML = `
       <p class="placeholder-description">
-        No saved entries in this category yet.
+       ${searchText ? "No entries match your search." : "No saved entries in this category yet."}
       </p>
     `;
     return;
@@ -1225,12 +1228,16 @@ function renderReviewVerses() {
     .filter(passage => passage.status === "completed")
     .sort(byBibleOrder);
 
-  const reviewPassages = [...almostThere, ...completed];
+    const searchText = document.getElementById("reviewSearchInput")?.value || "";
+
+  const reviewPassages = [...almostThere, ...completed].filter(
+    passage => matchesSearch(passage, searchText)
+  );
 
   if (reviewPassages.length === 0) {
     reviewList.innerHTML = `
       <p class="placeholder-description">
-        Passages rated 3 or marked Complete will appear here.
+                ${searchText ? "No passages match your search." : "Passages rated 3 or marked Complete will appear here."}
       </p>
     `;
     return;
@@ -1447,3 +1454,63 @@ function updateReadingStats() {
 
 // Show the numbers as soon as the page loads.
 updateReadingStats();
+
+/* ==========================================
+   SEARCH (Note Browser and Review Verses)
+========================================== */
+
+// Builds a reference like "John 3:16-18" (or "Romans 8" for a reading note).
+function entryReference(entry) {
+  let reference = `${entry.book} ${entry.chapter}`;
+
+  if (entry.startVerse) {
+    reference += `:${entry.startVerse}`;
+    if (entry.endVerse) reference += `-${entry.endVerse}`;
+  }
+
+  return reference;
+}
+
+// True if an entry matches what you typed: a verse like "John 3:16",
+// a chapter like "Ps 23", or any word in the text.
+function matchesSearch(entry, query) {
+  const search = query.trim().toLowerCase();
+
+  if (!search) return true;
+
+  // Try reading it as a reference: book, chapter, and optional verse.
+  const reference = search.match(/^(.+?)\s*(\d+)(?::(\d+))?$/);
+
+  if (reference) {
+    const bookPart = reference[1].trim();
+    const chapter = Number(reference[2]);
+    const verse = reference[3] ? Number(reference[3]) : null;
+
+    if (entry.book.toLowerCase().startsWith(bookPart)) {
+      if (entry.chapter !== chapter) return false;
+
+      // Reading notes cover a whole chapter, so any verse matches.
+      if (verse === null || !entry.startVerse) return true;
+
+      const lastVerse = entry.endVerse || entry.startVerse;
+      return verse >= entry.startVerse && verse <= lastVerse;
+    }
+  }
+
+  // Otherwise, look for the words anywhere in the entry.
+  const searchableText = [
+    entryReference(entry),
+    entry.text || entry.content || "",
+    entry.translation || ""
+  ].join(" ").toLowerCase();
+
+  return searchableText.includes(search);
+}
+
+// Re-run the lists every time you type.
+document.getElementById("noteSearchInput")
+  ?.addEventListener("input", renderNoteSearchResults);
+
+document.getElementById("reviewSearchInput")
+  ?.addEventListener("input", renderReviewVerses);
+
