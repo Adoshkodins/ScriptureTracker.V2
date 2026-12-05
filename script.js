@@ -919,6 +919,20 @@ function renderMemorizationPassages() {
     passage => passage.status !== "completed"
   );
 
+    // Highest rating first (3, 2, 1), then Bible order within each rating.
+  const bookOrder = bibleBooks.map(book => book.name);
+
+  savedPassages.sort((a, b) => {
+    const ratingDifference = Number(getRatingValue(b)) - Number(getRatingValue(a));
+    if (ratingDifference !== 0) return ratingDifference;
+
+    const bookDifference = bookOrder.indexOf(a.book) - bookOrder.indexOf(b.book);
+    if (bookDifference !== 0) return bookDifference;
+
+    if (a.chapter !== b.chapter) return a.chapter - b.chapter;
+    return a.startVerse - b.startVerse;
+  });
+
   if (savedPassages.length === 0) {
     passageList.innerHTML = `
       <p class="placeholder-description">
@@ -973,15 +987,7 @@ function renderMemorizationPassages() {
       deleteMemorizationPassage(passage.id);
     });
 
-     const completeButton = document.createElement("button");
-    completeButton.type = "button";
-    completeButton.className = "section-button";
-    completeButton.textContent = "Complete";
-    completeButton.addEventListener("click", () => {
-      completeMemorizationPassage(passage.id);
-    });
-
-    actions.append(editButton, deleteButton, completeButton);
+         actions.append(createRatingSelect(passage), editButton, deleteButton);
 
     card.append(reference, translation, scriptureText, date, marker, actions);
     passageList.appendChild(card);
@@ -1019,6 +1025,9 @@ function editMemorizationPassage(passageId) {
   document.getElementById("quickActionWorkspace").hidden = false;
   activeQuickAction = "memorization";
   document.getElementById("memorizationFormArea").hidden = false;
+  
+  // Delete only appears while editing.
+  document.getElementById("deleteMemorizationButton").hidden = false;
 
   document.getElementById("memorizationForm").scrollIntoView({
     behavior: "smooth",
@@ -1083,7 +1092,9 @@ if (memorizationForm) {
     chapterSelect.innerHTML = '<option value="">Ch.</option>';
 
         document.getElementById("memorizationFormArea").hidden = true;
-        s
+      
+        document.getElementById("deleteMemorizationButton").hidden = true;
+
     alert("Scripture passage saved.");
   });
 }
@@ -1254,10 +1265,37 @@ const newScriptureButton = document.getElementById("toggleNewScripture");
 if (newScriptureButton) {
   newScriptureButton.addEventListener("click", () => {
     // Start with an empty form, not in editing mode.
+        document.getElementById("deleteMemorizationButton").hidden = true;
     memorizationForm.reset();
     editingMemorizationId = null;
     document.getElementById("memorizationChapter").innerHTML = '<option value="">Ch.</option>';
 
     document.getElementById("memorizationFormArea").hidden = false;
+  });
+  
+}/* ==========================================
+   RECORD SCRIPTURE: DELETE WHILE EDITING
+========================================== */
+
+const deleteMemorizationButton = document.getElementById("deleteMemorizationButton");
+
+if (deleteMemorizationButton) {
+  deleteMemorizationButton.addEventListener("click", () => {
+    const passageId = editingMemorizationId;
+
+    if (!passageId) return;
+
+    deleteMemorizationPassage(passageId);
+
+    // If you confirmed the delete, clear the form and close it.
+    const stillExists = memorizationLog.some(passage => passage.id === passageId);
+
+    if (!stillExists) {
+      memorizationForm.reset();
+      editingMemorizationId = null;
+      document.getElementById("memorizationChapter").innerHTML = '<option value="">Ch.</option>';
+      document.getElementById("memorizationFormArea").hidden = true;
+      deleteMemorizationButton.hidden = true;
+    }
   });
 }
