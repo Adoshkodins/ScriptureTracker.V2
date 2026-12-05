@@ -334,6 +334,7 @@ function toggleCompletedBook(planId, bookName) {
 
   saveJournalData();
   openReadingPlan(planId);
+  updateReadingStats();
 }
 /* ==========================================
    OPEN A READING PLAN
@@ -780,8 +781,7 @@ function deleteMemorizationPassage(passageId) {
   );
 
   saveJournalData();
-  renderMemorizationPassages();
-  renderNoteSearchResults();
+  refreshMemorizationViews();
 
   alert("Your memorization passage has been deleted.");
 }
@@ -1192,6 +1192,7 @@ function refreshMemorizationViews() {
   renderMemorizationPassages();
   renderNoteSearchResults();
   renderReviewVerses();
+  updateMemorizationStats();
 }
 
 
@@ -1346,3 +1347,103 @@ function returnAfterMemorizationEdit() {
     });
   }
 }
+
+/* ==========================================
+   DASHBOARD: MEMORIZATION STATISTICS
+========================================== */
+
+// Total verses in the Bible (common English count).
+const TOTAL_BIBLE_VERSES = 31102;
+
+function updateMemorizationStats() {
+  const countDisplay = document.getElementById("memorizedCount");
+  const percentDisplay = document.getElementById("memorizedPercentage");
+
+  if (!countDisplay || !percentDisplay) return;
+
+  // A Set only keeps one copy of each value, so a verse that
+  // appears in two completed passages is only counted once.
+  const uniqueVerses = new Set();
+
+  memorizationLog
+    .filter(passage => passage.status === "completed")
+    .forEach(passage => {
+      const lastVerse = passage.endVerse || passage.startVerse;
+
+      for (let verse = passage.startVerse; verse <= lastVerse; verse++) {
+        uniqueVerses.add(`${passage.book} ${passage.chapter}:${verse}`);
+      }
+    });
+
+  const verseCount = uniqueVerses.size;
+  const percent = (verseCount / TOTAL_BIBLE_VERSES) * 100;
+
+  countDisplay.textContent = verseCount.toLocaleString();
+
+  // The percentage starts very small, so show two decimal places.
+  if (verseCount === 0) {
+    percentDisplay.textContent = "0%";
+  } else if (percent < 0.01) {
+    percentDisplay.textContent = "<0.01%";
+  } else {
+    percentDisplay.textContent = `${percent.toFixed(2)}%`;
+  }
+}
+
+// Show the numbers as soon as the page loads.
+updateMemorizationStats();
+
+/* ==========================================
+   DASHBOARD: READING STATISTICS
+========================================== */
+
+function updateReadingStats() {
+  // Count how many times you've finished each book, across all plans.
+  const timesRead = {};
+
+  bibleBooks.forEach(book => {
+    timesRead[book.name] = 0;
+  });
+
+  readingPlans.forEach(plan => {
+    plan.completedBooks.forEach(bookName => {
+      if (bookName in timesRead) {
+        timesRead[bookName]++;
+      }
+    });
+  });
+
+  const oldTestament = bibleBooks.filter(book => book.testament === "OT");
+  const newTestament = bibleBooks.filter(book => book.testament === "NT");
+
+  // A full read-through only counts once EVERY book in the group
+  // has been read that many times, so it's the lowest count.
+  function readThroughs(books) {
+    return Math.min(...books.map(book => timesRead[book.name]));
+  }
+
+  function showTestament(books, prefix) {
+    const completed = readThroughs(books);
+
+    // Books already read again since the last full read-through.
+    const booksThisRound = books.filter(
+      book => timesRead[book.name] > completed
+    ).length;
+
+    const percent = Math.round((booksThisRound / books.length) * 100);
+
+    document.getElementById(`${prefix}Count`).textContent = completed;
+    document.getElementById(`${prefix}BooksRead`).textContent =
+      `${booksThisRound} of ${books.length} books`;
+    document.getElementById(`${prefix}Percentage`).textContent = `${percent}%`;
+    document.getElementById(`${prefix}Progress`).style.width = `${percent}%`;
+  }
+
+  showTestament(oldTestament, "oldTestament");
+  showTestament(newTestament, "newTestament");
+
+  document.getElementById("wholeBibleCount").textContent = readThroughs(bibleBooks);
+}
+
+// Show the numbers as soon as the page loads.
+updateReadingStats();
