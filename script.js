@@ -222,6 +222,32 @@ function openQuickAction(action) {
 }
 
 /* ==========================================
+   READING PLAN CREATION
+========================================== */
+
+function createReadingPlan(name, description, selectedBooks, startDate) {
+  const newPlan = {
+    id: crypto.randomUUID(),
+    name: name.trim(),
+    description: description.trim(),
+    startDate: startDate,
+    selectedBooks: selectedBooks,
+    completedBooks: [],
+    completionDate: null,
+    reflections: "",
+    status: "active"
+  };
+
+  readingPlans.push(newPlan);
+
+  saveJournalData();
+
+  console.log("Reading plan created:", newPlan);
+
+  return newPlan;
+}
+
+/* ==========================================
    DISPLAY READING PLANS
 ========================================== */
 

@@ -151,7 +151,7 @@
     <span class="action-description">Search your reading notes</span>
   </button>
 
-  <button class="action-card" onclick="navigateTo('review')">
+    <button class="action-card" onclick="openQuickAction('review')">
     <span class="action-icon">↻</span>
     <span class="action-title">Review Verses</span>
     <span class="action-description">Practice what you remember</span>
@@ -291,6 +291,20 @@
       </details>
 
     </div> <!-- closes memorizationWorkspace -->
+
+        <!-- REVIEW VERSES WORKSPACE -->
+    <div id="reviewWorkspace" class="memorization-workspace" hidden>
+
+      <div class="note-browser-header">
+        <p class="section-kicker">YOUR SCRIPTURE JOURNAL</p>
+        <h3>Review Verses</h3>
+        <p>Recite each passage from memory, then reveal it to check yourself.</p>
+      </div>
+
+      <div id="reviewPassageList"></div>
+
+    </div> <!-- closes reviewWorkspace -->
+    
   </div> <!-- closes quickActionWorkspaceContent -->
 </div> <!-- closes quickActionWorkspace -->
 
