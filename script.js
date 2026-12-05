@@ -193,14 +193,16 @@ function openQuickAction(action) {
   const workspace = document.getElementById("quickActionWorkspace");
   const noteBrowser = document.querySelector(".note-browser");
   const memorizationWorkspace = document.getElementById("memorizationWorkspace");
+  const reviewWorkspace = document.getElementById("reviewWorkspace");
 
-  if (!workspace || !noteBrowser || !memorizationWorkspace) return;
+  if (!workspace || !noteBrowser || !memorizationWorkspace || !reviewWorkspace) return;
 
   // Clicking the currently open action closes the workspace.
   if (activeQuickAction === action) {
     workspace.hidden = true;
     noteBrowser.hidden = true;
     memorizationWorkspace.hidden = true;
+    reviewWorkspace.hidden = true;
     activeQuickAction = null;
     return;
   }
@@ -208,36 +210,15 @@ function openQuickAction(action) {
   // Show only the workspace that was selected.
   noteBrowser.hidden = action !== "notes";
   memorizationWorkspace.hidden = action !== "memorization";
+  reviewWorkspace.hidden = action !== "review";
+
+  // Build the review list fresh each time it opens.
+  if (action === "review") {
+    renderReviewVerses();
+  }
 
   workspace.hidden = false;
   activeQuickAction = action;
-}
-
-
-/* ==========================================
-   READING PLAN CREATION
-========================================== */
-
-function createReadingPlan(name, description, selectedBooks, startDate) {
-  const newPlan = {
-    id: crypto.randomUUID(),
-    name: name.trim(),
-    description: description.trim(),
-    startDate: startDate,
-    selectedBooks: selectedBooks,
-    completedBooks: [],
-    completionDate: null,
-    reflections: "",
-    status: "active"
-  };
-
-  readingPlans.push(newPlan);
-
-  saveJournalData();
-
-  console.log("Reading plan created:", newPlan);
-
-  return newPlan;
 }
 
 /* ==========================================
@@ -1077,3 +1058,158 @@ if (memorizationForm) {
 }
 
 renderMemorizationPassages();
+
+/* ==========================================
+   MEMORIZATION RATING (1, 2, 3, Complete)
+========================================== */
+
+// Passages saved before ratings existed count as 1.
+function getRatingValue(passage) {
+  if (passage.status === "completed") return "complete";
+  return String(passage.rating || 1);
+}
+
+function ratingOptionsHTML(selectedValue) {
+  const options = [
+    { value: "1", label: "1" },
+    { value: "2", label: "2" },
+    { value: "3", label: "3" },
+    { value: "complete", label: "Complete" }
+  ];
+
+  return options.map(option => `
+    <option value="${option.value}" ${option.value === selectedValue ? "selected" : ""}>
+      ${option.label}
+    </option>
+  `).join("");
+}
+
+function createRatingSelect(passage) {
+  const select = document.createElement("select");
+  select.className = "rating-select";
+  select.setAttribute("aria-label", "Memorization rating");
+  select.innerHTML = ratingOptionsHTML(getRatingValue(passage));
+
+  select.addEventListener("change", () => {
+    setMemorizationRating(passage.id, select.value);
+  });
+
+  return select;
+}
+
+function setMemorizationRating(passageId, value) {
+  const passage = memorizationLog.find(
+    item => item.id === passageId
+  );
+
+  if (!passage) return;
+
+  if (value === "complete") {
+    passage.status = "completed";
+
+    // Remember the first time it was memorized.
+    if (!passage.completedAt) {
+      passage.completedAt = new Date().toISOString();
+    }
+  } else {
+    passage.status = "active";
+    passage.rating = Number(value);
+  }
+
+  saveJournalData();
+  refreshMemorizationViews();
+}
+
+// Redraw every list that shows memorization passages.
+function refreshMemorizationViews() {
+  renderMemorizationPassages();
+  renderNoteSearchResults();
+  renderReviewVerses();
+}
+
+
+/* ==========================================
+   REVIEW VERSES
+========================================== */
+
+function renderReviewVerses() {
+  const reviewList = document.getElementById("reviewPassageList");
+
+  if (!reviewList) return;
+
+  const bookOrder = bibleBooks.map(book => book.name);
+
+  const byBibleOrder = (a, b) => {
+    const bookDifference =
+      bookOrder.indexOf(a.book) - bookOrder.indexOf(b.book);
+
+    if (bookDifference !== 0) return bookDifference;
+    if (a.chapter !== b.chapter) return a.chapter - b.chapter;
+    return a.startVerse - b.startVerse;
+  };
+
+  // Rated 3 (almost memorized) first, then completed passages.
+  const almostThere = memorizationLog
+    .filter(passage => passage.status !== "completed" && getRatingValue(passage) === "3")
+    .sort(byBibleOrder);
+
+  const completed = memorizationLog
+    .filter(passage => passage.status === "completed")
+    .sort(byBibleOrder);
+
+  const reviewPassages = [...almostThere, ...completed];
+
+  if (reviewPassages.length === 0) {
+    reviewList.innerHTML = `
+      <p class="placeholder-description">
+        Passages rated 3 or marked Complete will appear here.
+      </p>
+    `;
+    return;
+  }
+
+  reviewList.innerHTML = "";
+
+  reviewPassages.forEach(passage => {
+    const card = document.createElement("article");
+    card.className = "journey-placeholder note-card";
+
+    const marker = document.createElement("span");
+    marker.textContent = "❀";
+    marker.className = passage.status === "completed"
+      ? "memorization-marker memorized-marker"
+      : "memorization-marker";
+
+    const reference = document.createElement("h4");
+    reference.textContent =
+      `${passage.book} ${passage.chapter}:${passage.startVerse}` +
+      (passage.endVerse ? `-${passage.endVerse}` : "");
+
+    const translation = document.createElement("p");
+    translation.textContent = passage.translation;
+
+    const scriptureText = document.createElement("p");
+    scriptureText.className = "placeholder-description";
+    scriptureText.textContent = passage.text;
+
+    const date = document.createElement("p");
+    date.className = "note-date";
+    date.textContent = `Added ${new Date(passage.createdAt).toLocaleDateString()}`;
+
+    const actions = document.createElement("div");
+    actions.className = "note-card-actions";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "section-button";
+    editButton.textContent = "Edit";
+    editButton.addEventListener("click", () => {
+      editMemorizationPassage(passage.id);
+    });
+
+    actions.append(createRatingSelect(passage), editButton);
+
+    card.append(marker, reference, translation, scriptureText, date, actions);
+    reviewList.appendChild(card);
+  });
+}

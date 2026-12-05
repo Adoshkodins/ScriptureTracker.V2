@@ -1153,3 +1153,34 @@ textarea::placeholder {
 .memorization-marker.memorized-marker {
   color: var(--forest);
 }
+
+/* ==========================================
+   MEMORIZATION RATING DROPDOWN (on cards)
+========================================== */
+
+.note-card-actions .rating-select {
+  width: auto;
+  padding: 3px 6px;
+
+  border: 1px solid var(--scripture-field-border);
+  border-radius: 6px;
+
+  background-color: var(--scripture-field-background);
+  color: var(--forest);
+
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.note-card-actions .rating-select:focus {
+  outline: none;
+  border-color: var(--scripture-field-focus);
+}
+
+/* Delete button inside the edit forms */
+.delete-button {
+  margin-top: 8px;
+  color: #b8755e;
+}
