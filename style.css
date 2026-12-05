@@ -1239,3 +1239,981 @@ textarea::placeholder {
 [hidden] {
   display: none !important;
 }
+
+/* ==========================================
+   STUDY PAGE
+========================================== */
+
+:root {
+  --study-yellow: #F7E5A3;
+  --study-yellow-soft: #F8E8A8;
+  --sun: #F7E5A3;
+  --plan-color: var(--forest);
+}
+
+/* Small uppercase labels and small pill buttons */
+.study-label {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7A7564;
+}
+
+.study-label-row {
+  margin: 30px 0 12px;
+}
+
+.tiny-button {
+  padding: 4px 10px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--forest);
+  background: #F6F3E8;
+  border: 1px solid #D5D0BC;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+/* ---------- Plan cards ---------- */
+
+.study-grid,
+#readingPlansList.study-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+
+  padding: 24px 22px 20px;
+  min-height: 190px;
+
+  text-align: left;
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--text);
+
+  background: #FBFAF5;
+  border: 1px solid #DCD8C8;
+  border-left: 5px solid var(--plan-color);
+  border-radius: 6px 18px 18px 6px;
+
+  box-shadow: 0 6px 16px rgba(53, 74, 58, 0.06);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.plan-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(53, 74, 58, 0.1);
+}
+
+/* The bookmark ribbon (also the pin button) */
+.plan-card-ribbon {
+  position: absolute;
+  top: -1px;
+  right: 22px;
+  width: 16px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: var(--plan-color);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+  cursor: pointer;
+}
+
+.plan-card-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  color: #2F3A26;
+  padding-right: 30px;
+}
+
+.plan-card-description {
+  font-size: 13px;
+  color: #7A7564;
+}
+
+.plan-card-track {
+  height: 4px;
+  margin-top: auto;
+  border-radius: 4px;
+  background: #E5E1D2;
+  overflow: hidden;
+}
+
+.plan-card-fill {
+  display: block;
+  height: 100%;
+  background: var(--plan-color);
+  transition: width 0.4s ease;
+}
+
+.plan-card-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #7A7564;
+}
+
+.plan-card-next {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: #EEF0E6;
+  font-size: 12px;
+  color: var(--forest);
+}
+
+/* Unpinned plans: smaller, with a faint dotted ribbon to pin them */
+.plan-card.is-compact {
+  min-height: 0;
+  padding: 18px 20px 16px;
+  border-left-color: #B9B39A;
+  box-shadow: none;
+}
+
+.plan-card.is-compact .plan-card-name {
+  font-size: 17px;
+}
+
+.plan-card.is-compact .plan-card-track {
+  margin-top: 10px;
+}
+
+.plan-card.is-compact .plan-card-ribbon {
+  height: 22px;
+  background: transparent;
+  outline: 1.5px dashed #B9B39A;
+  outline-offset: -3px;
+  opacity: 0.7;
+}
+
+/* The dashed "New reading plan" card */
+.plan-card-new {
+  min-height: 120px;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: transparent;
+  border: 2px dashed #CFCAB6;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.plan-card-new:hover {
+  background: #FBFAF5;
+  box-shadow: none;
+}
+
+.plan-card-plus {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--forest);
+}
+
+.study-page #createPlanArea {
+  margin-top: 18px;
+}
+
+/* ---------- Roadmap + Bookshelf row ---------- */
+
+.study-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 340px;
+  gap: 16px;
+  margin-top: 26px;
+}
+
+.roadmap-card,
+.bookshelf-card {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 18px 20px;
+  background: #FBFAF5;
+  border: 1px solid #DCD8C8;
+  border-radius: 18px;
+}
+
+/* ---------- Roadmap ---------- */
+
+.roadmap-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.roadmap-map {
+  position: relative;
+  flex: 1;
+  margin: 6px 40px 6px 10px;
+}
+
+.roadmap-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.roadmap-road {
+  fill: none;
+  stroke: #BFB79B;
+  stroke-width: 3;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+
+.roadmap-stop {
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid var(--forest);
+  background: #FBFAF5;
+  cursor: pointer;
+}
+
+.roadmap-stop.is-done {
+  background: var(--forest);
+}
+
+.roadmap-stop:hover {
+  transform: scale(1.15);
+}
+
+.roadmap-stop-label {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  white-space: nowrap;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  color: #4A4636;
+  background: #FBFAF5;
+  border-radius: 4px;
+}
+
+.roadmap-stop-label.is-below {
+  top: 18px;
+  bottom: auto;
+}
+
+.roadmap-stop.is-done .roadmap-stop-label {
+  color: #8A8574;
+  text-decoration: line-through;
+}
+
+.roadmap-empty {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  font-size: 13px;
+  color: #7A7564;
+}
+
+.roadmap-car {
+  position: absolute;
+  z-index: 1;
+  width: 44px;
+  margin: -30px 0 0 -22px;
+  fill: #b8755e;
+}
+
+.roadmap-car svg {
+  display: block;
+  width: 100%;
+}
+
+.roadmap-car .car-window {
+  fill: #FBFAF5;
+}
+
+.roadmap-popup {
+  position: absolute;
+  z-index: 5;
+  width: 210px;
+  margin: 16px 0 0 -105px;
+  padding: 12px 14px;
+  background: #FFFDF6;
+  border: 1px solid #DCD8C8;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(53, 74, 58, 0.16);
+}
+
+.roadmap-popup-title {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+}
+
+.roadmap-popup-notes {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  color: #6F6A58;
+}
+
+.roadmap-popup-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* The sun */
+.roadmap-sun {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.roadmap-sun:hover {
+  transform: rotate(20deg) scale(1.06);
+}
+
+.roadmap-sun svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sun-rays rect {
+  fill: var(--sun);
+}
+
+.sun-face {
+  fill: #F3EBB8;
+  stroke: var(--sun);
+  stroke-width: 7;
+}
+
+.sun-ink {
+  fill: #665546;
+}
+
+.sun-smile {
+  fill: none;
+  stroke: #665546;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* ---------- Topic planner (bumpy yellow box) ---------- */
+
+.topic-planner {
+  position: relative;
+  isolation: isolate;
+  margin: 26px 12px 8px;
+}
+
+.topic-planner::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+  --bump: radial-gradient(circle, var(--study-yellow) 9.5px, transparent 10px);
+  background:
+    var(--bump) top left / 22px 20px round no-repeat,
+    var(--bump) bottom left / 22px 20px round no-repeat,
+    var(--bump) top left / 20px 22px no-repeat round,
+    var(--bump) top right / 20px 22px no-repeat round;
+}
+
+.topic-planner-inner {
+  padding: 18px 20px;
+  background: var(--study-yellow);
+  border-radius: 6px;
+}
+
+.topic-planner .study-label {
+  color: #6B5418;
+}
+
+.planner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.planner-hint {
+  margin: 4px 0 12px;
+  font-size: 12px;
+  color: #6B5418;
+}
+
+.planner-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planner-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--study-yellow-soft);
+  border-radius: 10px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.planner-item.on-map {
+  background: #FFFBEA;
+  box-shadow: 0 2px 6px rgba(107, 84, 24, 0.12);
+}
+
+.planner-grip {
+  color: #B59A55;
+  letter-spacing: -2px;
+}
+
+.planner-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  color: #FFFBEA;
+  background: var(--forest);
+}
+
+.planner-item:not(.on-map) .planner-number {
+  background: transparent;
+}
+
+.planner-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.planner-text strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: normal;
+  font-size: 16px;
+}
+
+.planner-text small {
+  font-size: 11px;
+  color: #7A6A3A;
+}
+
+.planner-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+
+.planner-divider {
+  margin: 6px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8A7232;
+}
+
+.planner-finished {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #6B5418;
+}
+
+/* ---------- Bookshelf ---------- */
+
+.bookshelf-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.bookshelf-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.book-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.stack-book {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: none;
+  min-height: 38px;
+  padding: 5px 12px;
+  color: #3F3A2E;
+  border-radius: 3px 6px 6px 3px;
+  box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.12);
+  touch-action: none;
+  cursor: grab;
+}
+
+.stack-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.stack-author {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.stack-book.is-read .stack-title::after {
+  content: "  ✓";
+}
+
+.shelf-plank {
+  flex: none;
+  height: 8px;
+  margin: 2px -6px 0;
+  border-radius: 3px;
+  background: #9C8466;
+}
+
+/* Something being dragged (bookshelf or topic planner) */
+.is-dragging {
+  opacity: 0.85;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+}
+
+/* ---------- Study Calendar (monthly) ---------- */
+
+.study-calendar {
+  margin-top: 30px;
+  padding: 14px 18px;
+  background: #E4E8E1;
+  border: 1px solid #CFD6CB;
+  border-radius: 14px;
+}
+
+.study-calendar summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.calendar-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #F6F3E8;
+  color: var(--forest);
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.month-tile {
+  min-height: 92px;
+  padding: 10px 12px;
+  background: #F6F3E8;
+  border-radius: 12px;
+}
+
+.month-tile.is-now {
+  outline: 2px solid var(--forest);
+}
+
+.month-name {
+  margin: 0 0 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+}
+
+.month-name small {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  color: #7A7564;
+}
+
+.month-chip {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: #FBFAF5;
+  background: var(--forest);
+  border-radius: 10px;
+}
+
+.month-note {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #7A6A3A;
+}
+
+.calendar-heading {
+  margin: 16px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7A7564;
+}
+
+.someday-plan {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  background: #F6F3E8;
+  border-radius: 10px;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 700px) {
+  .study-row {
+    grid-template-columns: 1fr;
+    grid-template-rows: 300px 320px;
+  }
+
+  .month-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .roadmap-stop-label {
+    font-size: 12px;
+  }
+}
+
+/* ==========================================
+   BOOKSHELF: GRIP, ACTIONS, ADD FORM
+========================================== */
+
+/* Books scroll normally; only the grip starts a drag on touch screens. */
+.stack-book {
+  position: relative;
+  padding-right: 30px;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.book-grip {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  padding: 6px 2px;
+  letter-spacing: -2px;
+  opacity: 0.6;
+  touch-action: none;
+  cursor: grab;
+}
+
+.planner-item {
+  touch-action: pan-y;
+}
+
+.planner-grip {
+  touch-action: none;
+}
+
+.book-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.book-form {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 10px;
+  background: #F1EFE5;
+  border: 1px solid #DCD8C8;
+  border-radius: 10px;
+}
+
+.book-form input {
+  padding: 7px 9px;
+  font-family: inherit;
+  font-size: 13px;
+  border: 1px solid var(--scripture-field-border);
+  border-radius: 8px;
+  background: var(--scripture-field-background);
+}
+
+.book-form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.bookshelf-empty {
+  margin: auto 0 8px;
+  font-size: 13px;
+  color: #7A7564;
+}
+
+/* ==========================================
+   ROADMAP: FORMS, FINISHED LIST, LONG NAMES
+========================================== */
+
+.roadmap-stop-label {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roadmap-popup {
+  width: 240px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-left: 0;
+  transform: translateX(-50%);
+}
+
+.roadmap-popup.opens-up {
+  margin-top: -16px;
+  transform: translate(-50%, -100%);
+}
+
+.roadmap-popup .roadmap-popup-actions {
+  flex-wrap: wrap;
+}
+
+.topic-form {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 10px;
+  background: #FFFBEA;
+  border-radius: 10px;
+}
+
+.topic-form input,
+.topic-form textarea {
+  padding: 7px 9px;
+  font-family: inherit;
+  font-size: 13px;
+  border: 1px solid #D9C98F;
+  border-radius: 8px;
+  background: #FFFDF6;
+}
+
+.topic-form textarea {
+  min-height: 60px;
+  resize: vertical;
+}
+
+.topic-form .form-button-row {
+  justify-content: flex-end;
+}
+
+.topic-form .form-button-row .tiny-button {
+  flex: none;
+}
+
+.planner-editing {
+  list-style: none;
+}
+
+.planner-finished-list {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #6B5418;
+}
+
+.planner-finished-list summary {
+  cursor: pointer;
+}
+
+.planner-finished-item {
+  position: relative;
+  display: inline-block;
+  margin: 6px 6px 0 0;
+}
+
+.finished-chip {
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #6B5418;
+  text-decoration: line-through;
+  background: var(--study-yellow-soft);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.finished-popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  display: block;
+  width: 230px;
+  padding: 12px 14px;
+  text-decoration: none;
+  background: #FFFDF6;
+  border: 1px solid #DCD8C8;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(53, 74, 58, 0.16);
+}
+
+.finished-popup .roadmap-popup-title,
+.finished-popup .roadmap-popup-notes {
+  display: block;
+}
+
+.finished-popup .roadmap-popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Keep the planner (and its popups) above the roadmap below it. */
+.topic-planner {
+  z-index: 3;
+}
+
+.roadmap-card {
+  background: #E9EFF0;
+}
+
+.bookshelf-card {
+  background: #EEE6DA;
+}
+
+.roadmap-card {
+  border: 1px solid #E9DFD2;
+}
+
+/* ==========================================
+   STUDY CALENDAR: TILES, PANEL, MENUS
+========================================== */
+
+.month-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-family: Arial, Helvetica, sans-serif;
+  text-align: left;
+  color: var(--text);
+  border: none;
+  cursor: pointer;
+}
+
+.month-tile.is-selected {
+  background: #FFFDF6;
+  box-shadow: 0 4px 12px rgba(53, 74, 58, 0.12);
+}
+
+.month-note:empty {
+  display: none;
+}
+
+.month-panel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: #F6F3E8;
+  border-radius: 12px;
+}
+
+.month-panel-title {
+  margin: 0 0 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+}
+
+.month-note-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  border: 1px solid var(--scripture-field-border);
+  border-radius: 8px;
+  background: var(--scripture-field-background);
+  resize: vertical;
+}
+
+.month-panel .someday-plan {
+  background: #FFFDF6;
+}
+
+.schedule-select {
+  padding: 3px 6px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--forest);
+  background: #FFFDF6;
+  border: 1px solid #D5D0BC;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.add-to-month {
+  margin-top: 4px;
+}
+
+.someday-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.calendar-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #7A7564;
+}
+

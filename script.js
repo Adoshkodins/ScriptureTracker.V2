@@ -252,56 +252,106 @@ function createReadingPlan(name, description, selectedBooks, startDate) {
 ========================================== */
 
 function renderReadingPlans() {
-  const plansList = document.getElementById("readingPlansList");
+  const pinnedList = document.getElementById("pinnedPlansList");
+  const otherList = document.getElementById("readingPlansList");
   const completedList = document.getElementById("completedReadingPlansList");
 
-  if (!plansList || !completedList) return;
+  if (!pinnedList || !otherList || !completedList) return;
 
-  const activePlans = readingPlans.filter(plan => plan.status !== "completed");
+  // Coming back from an open plan: show the overview again.
+  document.getElementById("studyOverview").hidden = false;
+  document.getElementById("planDetail").hidden = true;
+
+  // Plans waiting for a later month (or "someday") live in the
+  // Study Calendar instead of here.
+    const activePlans = readingPlans.filter(plan =>
+    plan.status !== "completed" && planSchedule(plan) === "now"
+  );
+
   const completedPlans = readingPlans.filter(plan => plan.status === "completed");
 
-  function createPlanCard(plan) {
-    const totalBooks = plan.selectedBooks.length;
-    const completedBooks = plan.completedBooks.length;
+  pinnedList.innerHTML = activePlans
+    .filter(plan => plan.pinned)
+    .map(createPlanCard)
+    .join("");
 
-    return `
-      <article class="journey-placeholder">
-        <p class="placeholder-title">${plan.name}</p>
-        <p class="placeholder-description">
-          ${plan.description || "Personal reading plan"}
-        </p>
-        <p class="plan-book-count">
-          ${completedBooks} / ${totalBooks} books completed
-        </p>
-        <button
-          type="button"
-          class="section-button"
-          onclick="openReadingPlan('${plan.id}')"
-        >
-          Open Plan
-        </button>
-      </article>
-    `;
-  }
-
-  plansList.innerHTML = activePlans.length
-    ? activePlans.map(createPlanCard).join("")
-    : `
-      <div class="journey-placeholder">
-        <p class="placeholder-title">No active reading plans</p>
-        <p class="placeholder-description">
-          Create a reading plan to begin your next study.
-        </p>
-      </div>
+  otherList.innerHTML = activePlans
+    .filter(plan => !plan.pinned)
+    .map(createPlanCard)
+    .join("") + `
+      <button type="button" class="plan-card plan-card-new" onclick="toggleCreatePlanForm()">
+        <span class="plan-card-plus">+</span>
+        <span class="plan-card-name">New reading plan</span>
+      </button>
     `;
 
-  completedList.innerHTML = completedPlans.length
-    ? completedPlans.map(createPlanCard).join("")
-    : `
-      <p class="placeholder-description">
-        Your completed plans will appear here.
-      </p>
-    `;
+  completedList.innerHTML = completedPlans.map(createPlanCard).join("");
+
+    renderStudyCalendar();
+
+}
+
+function createPlanCard(plan) {
+  const totalBooks = plan.selectedBooks.length;
+  const doneBooks = plan.completedBooks.length;
+  const percent = totalBooks ? Math.round((doneBooks / totalBooks) * 100) : 0;
+
+  // The first unread book, in Bible order.
+  const nextBook = bibleBooks
+    .map(book => book.name)
+    .find(name => plan.selectedBooks.includes(name) && !plan.completedBooks.includes(name));
+
+  const footer = plan.status === "completed"
+    ? `Finished ${formatPlanDate(plan.completionDate)}`
+    : `Up next: <strong>${nextBook}</strong>`;
+
+  return `
+    <div class="plan-card ${plan.pinned ? "is-pinned" : "is-compact"}"
+      role="button" tabindex="0"
+      onclick="openReadingPlan('${plan.id}')">
+
+      <button type="button" class="plan-card-ribbon"
+        title="${plan.pinned ? "Unpin" : "Pin to the top"}"
+        aria-label="${plan.pinned ? "Unpin" : "Pin to the top"}"
+        onclick="event.stopPropagation(); togglePinned('${plan.id}')"></button>
+
+      <span class="plan-card-name">${plan.name}</span>
+      ${plan.pinned ? `<span class="plan-card-description">${plan.description || "Reading plan"}</span>` : ""}
+
+      <span class="plan-card-track">
+        <span class="plan-card-fill" style="width: ${percent}%"></span>
+      </span>
+
+      <span class="plan-card-meta">
+        <span>${doneBooks} of ${totalBooks} books</span>
+        <span>${percent}%</span>
+      </span>
+
+      <span class="plan-card-next">${footer}</span>
+    </div>
+  `;
+}
+
+function togglePinned(planId) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (!plan) return;
+
+  plan.pinned = !plan.pinned;
+
+  saveJournalData();
+  renderReadingPlans();
+}
+
+// Turns "2026-05-02" into "May 2, 2026".
+function formatPlanDate(dateText) {
+  if (!dateText) return "";
+
+  return new Date(`${dateText}T00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
 }
 
 /* ==========================================
@@ -345,9 +395,14 @@ function openReadingPlan(planId) {
 
   if (!plan) return;
 
-  const plansList = document.getElementById("readingPlansList");
+    const planDetail = document.getElementById("planDetail");
 
-  plansList.innerHTML = `
+  // Show just this plan.
+  document.getElementById("studyOverview").hidden = true;
+  planDetail.hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  planDetail.innerHTML = `
     <div class="journey-card">
 
       <button
@@ -537,7 +592,11 @@ function toggleCreatePlanForm() {
 
   if (!createPlanArea) return;
 
-  createPlanArea.hidden = !createPlanArea.hidden;
+    createPlanArea.hidden = !createPlanArea.hidden;
+
+  if (!createPlanArea.hidden) {
+    createPlanArea.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 function initializeReadingPlanForm() {
   const form = document.getElementById("readingPlanForm");
@@ -1537,3 +1596,799 @@ document.getElementById("noteSearchInput")
 document.getElementById("reviewSearchInput")
   ?.addEventListener("input", renderReviewVerses);
 
+/* ==========================================
+   STUDY: BOOKSHELF
+========================================== */
+
+const BOOK_COLORS = [
+  "#A0A387", "#d6ccba", "#C9A9A6", "#8EA0B5",
+  "#D3D1C4", "#D0A895", "#E8DBA6", "#A7A2B8"
+];
+
+// Slightly uneven widths so the stack looks real.
+const BOOK_WIDTHS = [92, 80, 96, 74, 86, 90, 78];
+
+let bookshelf = loadBookshelf();
+let bookFormOpen = false;
+let selectedBookId = null;
+
+function loadBookshelf() {
+  try {
+    return JSON.parse(localStorage.getItem("scriptureBookshelf")) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveBookshelf() {
+  localStorage.setItem("scriptureBookshelf", JSON.stringify(bookshelf));
+}
+
+// Makes typed text safe to show inside HTML.
+function escapeHTML(text) {
+  const div = document.createElement("div");
+  div.textContent = text ?? "";
+  return div.innerHTML;
+}
+
+function renderBookshelf() {
+  const stack = document.getElementById("bookStack");
+
+  if (!stack) return;
+
+  const form = bookFormOpen ? `
+    <form class="book-form" onsubmit="saveNewBook(event)">
+      <input type="text" id="newBookTitle" placeholder="Title" required>
+      <input type="text" id="newBookAuthor" placeholder="Author">
+      <div class="book-form-buttons">
+        <button type="button" class="tiny-button" onclick="closeBookForm()">Cancel</button>
+        <button type="submit" class="tiny-button">Add book</button>
+      </div>
+    </form>
+  ` : "";
+
+  const books = bookshelf.map((book, index) => `
+    <div class="stack-book ${book.read ? "is-read" : ""}"
+      data-id="${book.id}"
+      style="background: ${book.color};
+             width: ${BOOK_WIDTHS[index % BOOK_WIDTHS.length]}%;
+             margin-left: ${(index % 3) * 3}%;">
+
+      <span class="stack-title">${escapeHTML(book.title)}</span>
+      <span class="stack-author">${escapeHTML(book.author)}</span>
+
+      ${selectedBookId === book.id ? `
+        <span class="book-actions">
+          <button type="button" class="tiny-button" onclick="toggleBookRead('${book.id}')">
+            ${book.read ? "Mark unread" : "Mark read"}
+          </button>
+          <button type="button" class="tiny-button" onclick="removeBook('${book.id}')">Remove</button>
+        </span>
+      ` : ""}
+
+      <span class="book-grip" aria-label="Drag to reorder">⋮⋮</span>
+    </div>
+  `).join("");
+
+  const empty = !bookshelf.length && !bookFormOpen
+    ? `<p class="bookshelf-empty">Books you'd like to read will stack up here.</p>`
+    : "";
+
+  stack.innerHTML = form + books + empty;
+
+  if (bookFormOpen) {
+    document.getElementById("newBookTitle").focus();
+  }
+
+  makeSortable(stack, ".stack-book", moveBook, element => {
+    // A tap (not a drag) shows or hides that book's buttons.
+    const id = element.dataset.id;
+    selectedBookId = selectedBookId === id ? null : id;
+    renderBookshelf();
+  });
+}
+
+function addBook() {
+  bookFormOpen = !bookFormOpen;
+  renderBookshelf();
+}
+
+function closeBookForm() {
+  bookFormOpen = false;
+  renderBookshelf();
+}
+
+function saveNewBook(event) {
+  event.preventDefault();
+
+  // A random color, but not the same as the book on top.
+  const topColor = bookshelf[0]?.color;
+  const choices = BOOK_COLORS.filter(color => color !== topColor);
+  const color = choices[Math.floor(Math.random() * choices.length)];
+
+  bookshelf.unshift({
+    id: Date.now().toString(),
+    title: document.getElementById("newBookTitle").value.trim(),
+    author: document.getElementById("newBookAuthor").value.trim(),
+    color: color,
+    read: false
+  });
+
+  saveBookshelf();
+  bookFormOpen = false;
+  renderBookshelf();
+}
+
+function toggleBookRead(bookId) {
+  const book = bookshelf.find(item => item.id === bookId);
+
+  if (!book) return;
+
+  book.read = !book.read;
+  saveBookshelf();
+  renderBookshelf();
+}
+
+function removeBook(bookId) {
+  const book = bookshelf.find(item => item.id === bookId);
+
+  if (!book || !confirm(`Remove "${book.title}" from your bookshelf?`)) return;
+
+  bookshelf = bookshelf.filter(item => item.id !== bookId);
+  selectedBookId = null;
+  saveBookshelf();
+  renderBookshelf();
+}
+
+function moveBook(fromIndex, toIndex) {
+  const [book] = bookshelf.splice(fromIndex, 1);
+  bookshelf.splice(toIndex, 0, book);
+
+  saveBookshelf();
+  renderBookshelf();
+}
+
+
+/* ==========================================
+   DRAG TO REORDER (mouse and touch)
+========================================== */
+
+// Lets the items in a list be dragged up and down by their grip.
+// onReorder(from, to) runs after a drag; onTap(item) runs after a tap.
+function makeSortable(container, itemSelector, onReorder, onTap) {
+  container.querySelectorAll(itemSelector).forEach(item => {
+    item.addEventListener("pointerdown", startPointer);
+  });
+
+  function startPointer(event) {
+    // Let buttons inside the item work normally.
+    if (event.target.closest("button, input, select, textarea, a")) return;
+
+    const item = event.currentTarget;
+    const onGrip = event.target.closest(".book-grip, .planner-grip");
+
+    // On touch screens only the grip drags, so swiping can still scroll.
+    if (event.pointerType !== "mouse" && !onGrip) {
+      item.addEventListener("pointerup", () => onTap?.(item), { once: true });
+      return;
+    }
+
+    const items = [...container.querySelectorAll(itemSelector)];
+    const startIndex = items.indexOf(item);
+    const startY = event.clientY;
+
+    // Remember where every other item's middle is.
+    const middles = items
+      .filter(other => other !== item)
+      .map(other => {
+        const box = other.getBoundingClientRect();
+        return box.top + box.height / 2;
+      });
+
+    let dragging = false;
+    let targetIndex = startIndex;
+
+    // Keep getting move events even if the pointer leaves the item.
+    try { item.setPointerCapture(event.pointerId); } catch {}
+
+    function move(moveEvent) {
+      const distance = moveEvent.clientY - startY;
+
+      if (!dragging && Math.abs(distance) < 6) return;
+
+      dragging = true;
+      item.classList.add("is-dragging");
+      item.style.transform = `translateY(${distance}px)`;
+
+      // The new spot is after every item whose middle is above the pointer.
+      targetIndex = middles.filter(middle => middle < moveEvent.clientY).length;
+    }
+
+    function end() {
+      item.removeEventListener("pointermove", move);
+      item.removeEventListener("pointerup", end);
+      item.removeEventListener("pointercancel", end);
+      item.classList.remove("is-dragging");
+      item.style.transform = "";
+
+      if (dragging) {
+        if (targetIndex !== startIndex) onReorder(startIndex, targetIndex);
+      } else {
+        onTap?.(item);
+      }
+    }
+
+    item.addEventListener("pointermove", move);
+    item.addEventListener("pointerup", end);
+    item.addEventListener("pointercancel", end);
+  }
+}
+
+renderBookshelf();
+
+/* ==========================================
+   STUDY: ROADMAP AND TOPIC PLANNER
+========================================== */
+
+const ROAD_STOPS = 4;  // upcoming topics shown on the road
+
+// Where stops sit along the road (0 = start, 1 = end).
+const STOP_SPOTS = [0.14, 0.33, 0.52, 0.7, 0.86];
+
+const ROAD_PATH = "M 20 240 C 140 245, 90 160, 200 160 S 300 90, 390 110 S 480 60, 540 40";
+
+let roadmapTopics = loadRoadmap();
+let topicFormOpen = false;
+let editingTopicId = null;
+let roadStops = [];
+let finishedListOpen = false;
+let selectedFinishedId = null;
+
+function loadRoadmap() {
+  try {
+    return JSON.parse(localStorage.getItem("scriptureRoadmap")) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRoadmap() {
+  localStorage.setItem("scriptureRoadmap", JSON.stringify(roadmapTopics));
+}
+
+function upcomingTopics() {
+  return roadmapTopics.filter(topic => !topic.done);
+}
+
+function finishedTopics() {
+  // Oldest first, so the last one is the most recently finished.
+  return roadmapTopics
+    .filter(topic => topic.done)
+    .sort((a, b) => (a.doneAt || "").localeCompare(b.doneAt || ""));
+}
+
+function renderRoadmap() {
+  const svg = document.getElementById("roadmapSvg");
+  const stopsLayer = document.getElementById("roadmapStops");
+
+  if (!svg || !stopsLayer) return;
+
+  svg.innerHTML = `<path d="${ROAD_PATH}" class="roadmap-road"/>`;
+
+  const road = svg.querySelector("path");
+  const roadLength = road.getTotalLength();
+
+  // Turns a spot on the road into a position inside the map box.
+  function pointAt(distance) {
+    const point = road.getPointAtLength(distance);
+    return { left: (point.x / 600) * 100, top: (point.y / 260) * 100 };
+  }
+
+  // The most recently finished topic, then the next few.
+  const lastFinished = finishedTopics().at(-1);
+  roadStops = [
+    ...(lastFinished ? [lastFinished] : []),
+    ...upcomingTopics().slice(0, ROAD_STOPS)
+  ];
+
+  let html = roadStops.map((topic, index) => {
+    const spot = pointAt(roadLength * STOP_SPOTS[index]);
+
+    return `
+      <button type="button" class="roadmap-stop ${topic.done ? "is-done" : ""}"
+        style="left: ${spot.left}%; top: ${spot.top}%"
+        onclick="showTopicPopup(${index})"
+        aria-label="${escapeHTML(topic.title)}">
+        <span class="roadmap-stop-label ${index % 2 ? "is-below" : ""}">${escapeHTML(topic.title)}</span>
+      </button>
+    `;
+  }).join("");
+
+  // The car waits just before the next topic.
+  const carStop = lastFinished ? 1 : 0;
+
+  if (roadStops[carStop]) {
+    const spot = pointAt(roadLength * STOP_SPOTS[carStop] - 44);
+
+    html += `
+      <span class="roadmap-car" style="left: ${spot.left}%; top: ${spot.top}%" aria-hidden="true">
+        <svg viewBox="0 0 64 40">
+          <path d="M8 28 C4 28 3 25 4 22 L8 21 L15 9 C17 6 19 5 23 5 L37 5 C41 5 43 6 46 9 L53 19 L58 20 C61 21 62 24 61 28 Z"/>
+          <path d="M19 19 L23 10 L30 10 L30 19 Z M34 19 L34 10 L40 10 C42 10 43 11 44 12 L49 19 Z" class="car-window"/>
+          <circle cx="18" cy="29" r="7.5"/>
+          <circle cx="47" cy="29" r="7.5"/>
+          <circle cx="18" cy="29" r="3" class="car-window"/>
+          <circle cx="47" cy="29" r="3" class="car-window"/>
+        </svg>
+      </span>
+    `;
+  }
+
+  if (!roadmapTopics.length) {
+    html += `<p class="roadmap-empty">Tap the sun to add topics you'd like to study.</p>`;
+  }
+
+  html += `<div class="roadmap-popup" id="roadmapPopup" hidden></div>`;
+
+  stopsLayer.innerHTML = html;
+}
+
+function showTopicPopup(index) {
+  const topic = roadStops[index];
+  const popup = document.getElementById("roadmapPopup");
+  const stop = document.querySelectorAll(".roadmap-stop")[index];
+
+  if (!topic || !popup || !stop) return;
+
+  // Tapping the same stop again closes it.
+  if (!popup.hidden && popup.dataset.topicId === topic.id) {
+    popup.hidden = true;
+    return;
+  }
+
+  popup.dataset.topicId = topic.id;
+  popup.innerHTML = `
+    <p class="roadmap-popup-title">${escapeHTML(topic.title)}</p>
+    <p class="roadmap-popup-notes">${escapeHTML(topic.notes) || "No notes yet."}</p>
+    <div class="roadmap-popup-actions">
+      <button type="button" class="tiny-button" onclick="toggleTopicDone('${topic.id}')">
+        ${topic.done ? "Not done" : "Mark done"}
+      </button>
+      <button type="button" class="tiny-button" onclick="editTopic('${topic.id}')">Edit</button>
+      <button type="button" class="tiny-button" onclick="closeTopicPopup()">Close</button>
+    </div>
+  `;
+
+  popup.style.top = stop.style.top;
+
+  // Low stops open the popup upward so it stays inside the card.
+  popup.classList.toggle("opens-up", parseFloat(stop.style.top) > 50);
+  popup.hidden = false;
+
+  // Center it under the stop, but keep it inside the map's edges.
+  const mapWidth = popup.parentElement.offsetWidth;
+  const half = popup.offsetWidth / 2;
+  const stopX = (parseFloat(stop.style.left) / 100) * mapWidth;
+  popup.style.left = `${Math.min(Math.max(stopX, half), mapWidth - half)}px`;
+}
+
+function closeTopicPopup() {
+  document.getElementById("roadmapPopup").hidden = true;
+}
+
+function toggleTopicDone(topicId) {
+  const topic = roadmapTopics.find(item => item.id === topicId);
+
+  if (!topic) return;
+
+  topic.done = !topic.done;
+  topic.doneAt = topic.done ? new Date().toISOString() : null;
+
+  saveRoadmap();
+  renderRoadmap();
+  renderTopicPlanner();
+}
+
+function editTopic(topicId) {
+  editingTopicId = topicId;
+  topicFormOpen = false;
+
+  document.getElementById("topicPlanner").hidden = false;
+  renderTopicPlanner();
+  closeTopicPopup();
+
+  document.getElementById("topicPlanner").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function toggleTopicPlanner() {
+  const planner = document.getElementById("topicPlanner");
+
+  planner.hidden = !planner.hidden;
+  editingTopicId = null;
+  topicFormOpen = false;
+
+  renderTopicPlanner();
+}
+
+function renderTopicPlanner() {
+  const body = document.getElementById("topicPlannerBody");
+
+  if (!body) return;
+
+  const upcoming = upcomingTopics();
+  const finished = finishedTopics();
+
+  function topicForm(topic) {
+    return `
+      <form class="topic-form" onsubmit="saveTopic(event, '${topic?.id || ""}')">
+        <input type="text" id="topicTitleInput" placeholder="Topic, like 'The Tabernacle'"
+          value="${escapeHTML(topic?.title)}" required>
+        <textarea id="topicNotesInput" placeholder="Notes, passages, questions...">${escapeHTML(topic?.notes)}</textarea>
+        <div class="form-button-row">
+          ${topic ? `<button type="button" class="tiny-button" onclick="deleteTopic('${topic.id}')">Delete</button>` : ""}
+          <button type="button" class="tiny-button" onclick="cancelTopicForm()">Cancel</button>
+          <button type="submit" class="tiny-button">${topic ? "Save" : "Add topic"}</button>
+        </div>
+      </form>
+    `;
+  }
+
+  const rows = upcoming.map((topic, index) => {
+    const onRoad = index < ROAD_STOPS;
+
+    const row = editingTopicId === topic.id
+      ? `<li class="planner-editing">${topicForm(topic)}</li>`
+      : `
+        <li class="planner-item ${onRoad ? "on-map" : ""}" data-id="${topic.id}">
+          <span class="planner-grip" aria-label="Drag to reorder">⋮⋮</span>
+          <span class="planner-number">${onRoad ? index + 1 : ""}</span>
+          <span class="planner-text">
+            <strong>${escapeHTML(topic.title)}</strong>
+            ${topic.notes ? `<small>${escapeHTML(topic.notes)}</small>` : ""}
+          </span>
+          ${onRoad ? `<span class="planner-badge">On the road</span>` : ""}
+        </li>
+      `;
+
+    const divider = index === ROAD_STOPS - 1 && upcoming.length > ROAD_STOPS
+      ? `<li class="planner-divider">Waiting their turn</li>`
+      : "";
+
+    return row + divider;
+  }).join("");
+
+  const editingFinished = finished.find(topic => topic.id === editingTopicId);
+
+  body.innerHTML = `
+    <div class="planner-head">
+      <p class="study-label">Topics to study</p>
+      <button type="button" class="tiny-button" onclick="openTopicForm()">+ Add a topic</button>
+    </div>
+
+    <p class="planner-hint">Drag to set your order. The top ${ROAD_STOPS} ride on the road. Tap a topic to edit it.</p>
+
+    ${topicFormOpen ? topicForm(null) : ""}
+    ${editingFinished ? topicForm(editingFinished) : ""}
+
+    <ol class="planner-list" id="plannerList">
+      ${rows || `<li class="planner-hint">No topics yet. Add one to start your road.</li>`}
+    </ol>
+
+        ${finished.length ? `
+      <details class="planner-finished-list" ${finishedListOpen ? "open" : ""}
+        ontoggle="finishedListOpen = this.open">
+        <summary>Finished: ${finished.length} ${finished.length === 1 ? "topic" : "topics"}</summary>
+        ${finished.slice().reverse().map(topic => `
+          <span class="planner-finished-item">
+            <button type="button" class="finished-chip" onclick="toggleFinishedTopic('${topic.id}')">
+              ${escapeHTML(topic.title)}
+            </button>
+
+            ${selectedFinishedId === topic.id ? `
+              <span class="finished-popup">
+                <span class="roadmap-popup-title">${escapeHTML(topic.title)}</span>
+                <span class="roadmap-popup-notes">${escapeHTML(topic.notes) || "No notes."}</span>
+                <span class="roadmap-popup-actions">
+                  <button type="button" class="tiny-button" onclick="toggleTopicDone('${topic.id}')">Undo</button>
+                  <button type="button" class="tiny-button" onclick="deleteTopic('${topic.id}')">Delete</button>
+                  <button type="button" class="tiny-button" onclick="toggleFinishedTopic('${topic.id}')">Close</button>
+                </span>
+              </span>
+            ` : ""}
+          </span>
+        `).join("")}
+      </details>
+    ` : ""}
+  `;
+
+  const list = document.getElementById("plannerList");
+
+  makeSortable(list, ".planner-item", moveTopic, item => editTopic(item.dataset.id));
+
+  if (topicFormOpen || editingTopicId) {
+    document.getElementById("topicTitleInput")?.focus();
+  }
+}
+
+// Tapping a finished topic shows its notes with Undo and Delete.
+function toggleFinishedTopic(topicId) {
+  selectedFinishedId = selectedFinishedId === topicId ? null : topicId;
+  renderTopicPlanner();
+}
+
+function openTopicForm() {
+  topicFormOpen = true;
+  editingTopicId = null;
+  renderTopicPlanner();
+}
+
+function cancelTopicForm() {
+  topicFormOpen = false;
+  editingTopicId = null;
+  renderTopicPlanner();
+}
+
+function saveTopic(event, topicId) {
+  event.preventDefault();
+
+  const title = document.getElementById("topicTitleInput").value.trim();
+  const notes = document.getElementById("topicNotesInput").value.trim();
+
+  const topic = roadmapTopics.find(item => item.id === topicId);
+
+  if (topic) {
+    topic.title = title;
+    topic.notes = notes;
+  } else {
+    // New topics go to the end of the line.
+    roadmapTopics.push({
+      id: Date.now().toString(),
+      title: title,
+      notes: notes,
+      done: false,
+      doneAt: null
+    });
+  }
+
+  saveRoadmap();
+  topicFormOpen = false;
+  editingTopicId = null;
+
+  renderRoadmap();
+  renderTopicPlanner();
+}
+
+function deleteTopic(topicId) {
+  const topic = roadmapTopics.find(item => item.id === topicId);
+
+  if (!topic || !confirm(`Delete "${topic.title}" from your roadmap?`)) return;
+
+  roadmapTopics = roadmapTopics.filter(item => item.id !== topicId);
+  editingTopicId = null;
+
+  saveRoadmap();
+  renderRoadmap();
+  renderTopicPlanner();
+}
+
+function moveTopic(fromIndex, toIndex) {
+  // Reorder only the upcoming topics; finished ones keep their place.
+  const upcoming = upcomingTopics();
+  const [topic] = upcoming.splice(fromIndex, 1);
+  upcoming.splice(toIndex, 0, topic);
+
+  roadmapTopics = [...upcoming, ...roadmapTopics.filter(item => item.done)];
+
+  saveRoadmap();
+  renderRoadmap();
+  renderTopicPlanner();
+}
+
+renderRoadmap();
+renderTopicPlanner();
+
+
+/* ==========================================
+   STUDY: MONTHLY CALENDAR
+========================================== */
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+let monthNotes = loadMonthNotes();
+let selectedMonth = null;
+
+function loadMonthNotes() {
+  try {
+    return JSON.parse(localStorage.getItem("scriptureMonthNotes")) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveMonthNotes() {
+  localStorage.setItem("scriptureMonthNotes", JSON.stringify(monthNotes));
+}
+
+// "2027-01" style keys, so months sort in order as text.
+function monthKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function currentMonthKey() {
+  return monthKey(new Date());
+}
+
+// The next 12 months, starting with this one.
+function upcomingMonths() {
+  const today = new Date();
+
+  return Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() + index, 1);
+    return { key: monthKey(date), date: date };
+  });
+}
+
+function monthLabel(key, short = false) {
+  const [year, month] = key.split("-").map(Number);
+  const name = MONTH_NAMES[month - 1];
+  return short ? `${name.slice(0, 3)} ${year}` : `${name} ${year}`;
+}
+
+// Where a plan currently sits: "now", a future month key, or "someday".
+function planSchedule(plan) {
+  if (plan.archived) return "someday";
+  if (plan.startMonth && plan.startMonth > currentMonthKey()) return plan.startMonth;
+  return "now";
+}
+
+function scheduledPlans() {
+  return readingPlans.filter(plan => plan.status !== "completed");
+}
+
+function scheduleSelect(plan) {
+  const value = planSchedule(plan);
+
+  const options = upcomingMonths().map((month, index) => {
+    const optionValue = index === 0 ? "now" : month.key;
+    const label = index === 0 ? "This month" : monthLabel(month.key, true);
+    return `<option value="${optionValue}" ${optionValue === value ? "selected" : ""}>${label}</option>`;
+  }).join("");
+
+  return `
+    <select class="schedule-select" aria-label="When to read ${escapeHTML(plan.name)}"
+      onchange="schedulePlan('${plan.id}', this.value)">
+      ${options}
+      <option value="someday" ${value === "someday" ? "selected" : ""}>Someday</option>
+    </select>
+  `;
+}
+
+function schedulePlan(planId, value) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (!plan) return;
+
+  if (value === "someday") {
+    plan.archived = true;
+    plan.startMonth = null;
+  } else if (value === "now") {
+    plan.archived = false;
+    plan.startMonth = null;
+  } else {
+    plan.archived = false;
+    plan.startMonth = value;
+  }
+
+  saveJournalData();
+  renderReadingPlans();
+}
+
+function selectMonth(key) {
+  selectedMonth = selectedMonth === key ? null : key;
+  renderStudyCalendar();
+}
+
+function saveMonthNote(key, text) {
+  if (text.trim()) {
+    monthNotes[key] = text;
+  } else {
+    delete monthNotes[key];
+  }
+
+  saveMonthNotes();
+
+  // Update just the tile's preview so typing isn't interrupted.
+  const preview = document.querySelector(`.month-tile[data-month="${key}"] .month-note`);
+  if (preview) preview.textContent = text;
+}
+
+function renderStudyCalendar() {
+  const body = document.getElementById("studyCalendarBody");
+
+  if (!body) return;
+
+  const months = upcomingMonths();
+  const plans = scheduledPlans();
+
+  const tiles = months.map((month, index) => {
+    const value = index === 0 ? "now" : month.key;
+    const monthPlans = plans.filter(plan => planSchedule(plan) === value);
+    const showYear = index === 0 || month.date.getMonth() === 0;
+
+    return `
+      <button type="button"
+        class="month-tile ${index === 0 ? "is-now" : ""} ${selectedMonth === month.key ? "is-selected" : ""}"
+        data-month="${month.key}"
+        onclick="selectMonth('${month.key}')">
+        <span class="month-name">
+          ${MONTH_NAMES[month.date.getMonth()].slice(0, 3)}
+          ${showYear ? `<small>${month.date.getFullYear()}</small>` : ""}
+        </span>
+        ${monthPlans.map(plan => `<span class="month-chip">${escapeHTML(plan.name)}</span>`).join("")}
+        <span class="month-note">${escapeHTML(monthNotes[month.key] || "")}</span>
+      </button>
+    `;
+  }).join("");
+
+  body.innerHTML = `
+    <div class="month-grid">${tiles}</div>
+    ${selectedMonth ? monthPanel(selectedMonth) : `<p class="calendar-hint">Tap a month to plan it.</p>`}
+    ${somedayList()}
+  `;
+}
+
+function monthPanel(key) {
+  const isNow = key === currentMonthKey();
+  const value = isNow ? "now" : key;
+  const plans = scheduledPlans();
+  const inMonth = plans.filter(plan => planSchedule(plan) === value);
+  const others = plans.filter(plan => planSchedule(plan) !== value);
+
+  return `
+    <div class="month-panel">
+      <p class="month-panel-title">${monthLabel(key)}</p>
+
+      <textarea class="month-note-input"
+        placeholder="What would you like to study this month?"
+        oninput="saveMonthNote('${key}', this.value)">${escapeHTML(monthNotes[key] || "")}</textarea>
+
+      <p class="calendar-heading">Plans</p>
+
+      ${inMonth.map(plan => `
+        <p class="someday-plan">
+          <span>${escapeHTML(plan.name)}</span>
+          ${scheduleSelect(plan)}
+        </p>
+      `).join("") || `<p class="calendar-hint">No plans this month yet.</p>`}
+
+      ${others.length ? `
+        <select class="schedule-select add-to-month" onchange="schedulePlan(this.value, '${value}')">
+          <option value="">+ Add a plan to ${isNow ? "this month" : MONTH_NAMES[Number(key.slice(5)) - 1]}</option>
+          ${others.map(plan => `<option value="${plan.id}">${escapeHTML(plan.name)}</option>`).join("")}
+        </select>
+      ` : ""}
+    </div>
+  `;
+}
+
+function somedayList() {
+  const someday = scheduledPlans().filter(plan => planSchedule(plan) === "someday");
+
+  return `
+    <p class="calendar-heading">Someday</p>
+    ${someday.map(plan => `
+      <p class="someday-plan">
+        <span>${escapeHTML(plan.name)}</span>
+        <span class="someday-actions">
+          ${scheduleSelect(plan)}
+          <button type="button" class="tiny-button" onclick="schedulePlan('${plan.id}', 'now')">Start now</button>
+        </span>
+      </p>
+    `).join("") || `<p class="calendar-hint">Set a plan to "Someday" to save it for later without a date.</p>`}
+  `;
+}
+
+renderStudyCalendar();

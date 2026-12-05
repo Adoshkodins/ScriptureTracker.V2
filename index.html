@@ -380,39 +380,70 @@
     </section>
 
         <!-- READING SECTION -->
-    <section class="section-block" id="readingSection" data-page="study" hidden>
+        <section class="section-block study-page" id="readingSection" data-page="study" hidden>
 
-      <div class="section-heading">
-        <div>
-          <p class="section-kicker">YOUR READING RECORD</p>
-          <h2>Study</h2>
+      <!-- STUDY OVERVIEW (hidden while a plan is open) -->
+      <div id="studyOverview">
+
+        <!-- 1. PINNED PLANS (built by script.js) -->
+        <div id="pinnedPlansList" class="study-grid"></div>
+
+        <!-- TOPIC PLANNER (opens when you tap the sun) -->
+        <div class="topic-planner" id="topicPlanner" hidden>
+          <div class="topic-planner-inner" id="topicPlannerBody"></div>
         </div>
-      </div>
 
-      <!-- READING PLANS -->
-<div class="reading-plans-area">
+        <!-- 2. ROADMAP (left) + BOOKSHELF (right) -->
+        <div class="study-row">
 
-  <div class="section-heading">
-    <div>
-      <p class="section-kicker">YOUR STUDIES</p>
-      <h3>Reading Plans</h3>
-    </div>
-  </div>
+          <div class="roadmap-card">
+            <p class="study-label">Roadmap</p>
 
-  <div id="readingPlansList"></div>
-  <details id="completedPlansSection">
-  <summary>Completed Plans</summary>
-  <div id="completedReadingPlansList"></div>
-</details>
-<!-- CREATE A READING PLAN -->
- <button
-  type="button"
-  class="section-button"
-  id="toggleCreatePlan"
-  onclick="toggleCreatePlanForm()"
->
-  + New Reading Plan
-</button>
+            <button type="button" class="roadmap-sun" onclick="toggleTopicPlanner()" aria-label="Plan your topics">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <g class="sun-rays">
+                  <rect x="46" y="2" width="8" height="15" rx="4"/>
+                  <rect x="46" y="83" width="8" height="15" rx="4"/>
+                  <rect x="2" y="46" width="15" height="8" rx="4"/>
+                  <rect x="83" y="46" width="15" height="8" rx="4"/>
+                  <rect x="46" y="2" width="8" height="15" rx="4" transform="rotate(45 50 50)"/>
+                  <rect x="46" y="83" width="8" height="15" rx="4" transform="rotate(45 50 50)"/>
+                  <rect x="2" y="46" width="15" height="8" rx="4" transform="rotate(45 50 50)"/>
+                  <rect x="83" y="46" width="15" height="8" rx="4" transform="rotate(45 50 50)"/>
+                </g>
+                <circle cx="50" cy="50" r="23" class="sun-face"/>
+                <ellipse cx="43" cy="45" rx="2.6" ry="4" class="sun-ink"/>
+                <ellipse cx="57" cy="45" rx="2.6" ry="4" class="sun-ink"/>
+                <path d="M41 55 Q50 64 59 55" class="sun-smile"/>
+              </svg>
+            </button>
+
+            <div class="roadmap-map">
+              <svg class="roadmap-svg" id="roadmapSvg" viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div id="roadmapStops"></div>
+            </div>
+          </div>
+
+          <aside class="bookshelf-card">
+            <div class="bookshelf-top">
+              <p class="study-label">Bookshelf</p>
+              <button type="button" class="tiny-button" onclick="addBook()">+ Add</button>
+            </div>
+            <div class="book-stack" id="bookStack"></div>
+            <div class="shelf-plank"></div>
+          </aside>
+
+        </div> <!-- closes study-row -->
+
+        <!-- 3. MORE PLANS (built by script.js) -->
+        <p class="study-label study-label-row">More plans</p>
+        <div id="readingPlansList" class="study-grid"></div>
+
+        <!-- Completed plans: kept for Your Journey (coming soon) -->
+        <div id="completedReadingPlansList" hidden></div>
+
+        <!-- CREATE A READING PLAN (opens from the dashed card) -->
+
 <div class="journey-card" id="createPlanArea">
 
   <div class="journey-intro">
@@ -475,8 +506,22 @@
 
   </form>
 
-</div>
-</div>
+</div> <!-- closes createPlanArea -->
+
+        <!-- 4. STUDY CALENDAR -->
+        <details class="study-calendar" id="studyCalendar">
+          <summary>
+            <span class="calendar-icon">▦</span>
+            <span>Study Calendar</span>
+          </summary>
+          <div id="studyCalendarBody"></div>
+        </details>
+
+      </div> <!-- closes studyOverview -->
+
+      <!-- AN OPEN PLAN (built by script.js) -->
+      <div id="planDetail" hidden></div>
+
     </section> <!-- closes readingSection -->
 
       <!-- MEMORY PAGE -->
