@@ -374,11 +374,13 @@ function toggleCompletedBook(planId, bookName) {
   const allBooksCompleted =
     plan.completedBooks.length === plan.selectedBooks.length;
 
-  if (allBooksCompleted) {
+    if (allBooksCompleted) {
     plan.completionDate = new Date().toLocaleDateString("en-CA");
+    plan.completedAt = new Date().toISOString();
     plan.status = "completed";
   } else {
     plan.completionDate = null;
+    plan.completedAt = null;
     plan.status = "active";
   }
 
@@ -579,6 +581,10 @@ function navigateTo(section) {
 
   if (page === "study") {
     renderReadingPlans();
+  }
+
+    if (page === "home") {
+    renderJourneyBookcase();
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2392,3 +2398,291 @@ function somedayList() {
 }
 
 renderStudyCalendar();
+
+/* ==========================================
+   YOUR JOURNEY: THE FINISHED BOOKCASE
+========================================== */
+
+const BOOKCASE_ROWS = 4;      // shelves stacked in each section
+const MIN_SECTIONS = 3;       // sections side by side, even when empty
+
+// Each shelf box gets a "steady random" look: about half have a
+// decoration, some end with a few books lying flat, some are plain.
+// It's random, but the same box always gets the same look.
+function shelfLook(index) {
+  const number = steadyNumber(`shelf box ${index} quiet`);
+  const decorNames = Object.keys(SHELF_DECOR);
+
+  const decor = number % 100 < 48
+    ? decorNames[Math.floor(number / 100) % decorNames.length]
+    : null;
+
+  const flatStack = Math.floor(number / 7) % 100 < 40 ? 2 + (number % 2) : 0;
+
+  return {
+    room: decor ? 6 : 8,
+    decor: decor,
+    decorSide: Math.floor(number / 3) % 2 ? "start" : "end",
+    flatStack: flatStack
+  };
+}
+
+// Small drawings. Each one's bottom edge is the bottom of its box,
+// and preserveAspectRatio "xMidYMax" keeps it sitting on the shelf.
+const SHELF_DECOR = {
+  snakePlant: `
+    <svg class="shelf-decor decor-snake" viewBox="0 0 44 90" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <path class="leaf" d="M14 62 C10 44 12 24 16 8 C20 26 20 46 18 62 Z"/>
+      <path class="leaf-light" d="M21 62 C19 40 21 18 24 2 C28 20 27 44 25 62 Z"/>
+      <path class="leaf" d="M28 62 C28 46 30 30 34 18 C36 32 34 50 32 62 Z"/>
+      <path class="leaf-light" d="M10 62 C6 52 4 42 6 32 C10 40 12 52 13 62 Z"/>
+      <path class="pot-mustard" d="M7 60 H37 L34 90 H10 Z"/>
+      <path class="pot-band" d="M7 60 H37 V65 H7 Z"/>
+    </svg>`,
+  bushPlant: `
+    <svg class="shelf-decor decor-bush" viewBox="0 0 64 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <circle class="leaf" cx="32" cy="30" r="17"/>
+      <circle class="leaf-light" cx="18" cy="38" r="11"/>
+      <circle class="leaf-light" cx="46" cy="37" r="12"/>
+      <circle class="leaf-light" cx="30" cy="16" r="10"/>
+      <circle class="leaf" cx="42" cy="22" r="8"/>
+      <circle class="leaf" cx="22" cy="24" r="7"/>
+      <path class="trunk" d="M30 46 H34 V58 H30 Z"/>
+      <path class="pot-cream" d="M18 58 H46 V74 Q46 80 40 80 H24 Q18 80 18 74 Z"/>
+    </svg>`,
+  ivyPlant: `
+    <svg class="shelf-decor decor-ivy" viewBox="0 0 70 90" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <path class="vine" d="M22 56 C12 62 8 72 10 86"/>
+      <path class="vine" d="M48 56 C58 62 62 72 60 84"/>
+      <circle class="leaf" cx="10" cy="86" r="3.5"/>
+      <circle class="leaf-light" cx="11" cy="76" r="3.5"/>
+      <circle class="leaf" cx="15" cy="66" r="3.5"/>
+      <circle class="leaf-light" cx="60" cy="84" r="3.5"/>
+      <circle class="leaf" cx="60" cy="74" r="3.5"/>
+      <circle class="leaf-light" cx="55" cy="64" r="3.5"/>
+      <circle class="leaf" cx="24" cy="44" r="7"/>
+      <circle class="leaf-light" cx="35" cy="38" r="8"/>
+      <circle class="leaf" cx="46" cy="44" r="7"/>
+      <circle class="leaf-light" cx="35" cy="50" r="6"/>
+      <path class="pot-clay" d="M20 52 H50 L46 90 H24 Z"/>
+      <path class="pot-rim" d="M18 50 H52 V56 H18 Z"/>
+    </svg>`,
+  bust: `
+    <svg class="shelf-decor decor-bust" viewBox="0 0 50 90" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <ellipse cx="25" cy="22" rx="11" ry="13"/>
+      <path d="M21 33 H29 L30 42 H20 Z"/>
+      <path d="M6 64 C6 50 14 42 25 42 C36 42 44 50 44 64 Z"/>
+      <path d="M17 64 H33 L35 76 H15 Z"/>
+      <path d="M9 76 H41 V90 H9 Z"/>
+      <path class="bust-line" d="M18 20 Q25 16 32 20"/>
+    </svg>`,
+  candle: `
+    <svg class="shelf-decor decor-candle" viewBox="0 0 40 90" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <path class="flame" d="M20 30 C14 24 18 16 20 10 C22 16 26 24 20 30 Z"/>
+      <path class="wick" d="M20 30 V35"/>
+      <path class="wax" d="M13 35 H27 V76 H13 Z"/>
+      <path class="holder" d="M5 76 H35 L31 84 H9 Z"/>
+      <path class="holder" d="M14 84 H26 V90 H14 Z"/>
+    </svg>`,
+  candles: `
+    <svg class="shelf-decor decor-candles" viewBox="0 0 64 90" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <path class="flame" d="M12 42 C8 37 11 32 12 28 C13 32 16 37 12 42 Z"/>
+      <path class="wax" d="M7 45 H17 V86 H7 Z"/>
+      <path class="flame" d="M32 24 C27 18 31 12 32 7 C33 12 37 18 32 24 Z"/>
+      <path class="wax" d="M26 27 H38 V86 H26 Z"/>
+      <path class="flame" d="M52 54 C48 49 51 44 52 40 C53 44 56 49 52 54 Z"/>
+      <path class="wax" d="M47 57 H57 V86 H47 Z"/>
+      <path class="wick" d="M12 42 V45 M32 24 V27 M52 54 V57"/>
+      <path class="holder" d="M2 86 H62 V90 H2 Z"/>
+    </svg>`
+};
+
+let journeyItems = [];
+
+// Turns an id into a steady "random" number, so a book keeps
+// the same color and size every time the page loads.
+function steadyNumber(text) {
+  let number = 0;
+  for (const letter of String(text)) {
+    number = (number * 31 + letter.charCodeAt(0)) % 100000;
+  }
+  return number;
+}
+
+function finishedJourneyItems() {
+  const plans = readingPlans
+    .filter(plan => plan.status === "completed")
+    .map(plan => ({
+      type: "plan",
+      id: plan.id,
+      title: plan.name,
+      started: plan.startDate,
+      finished: plan.completionDate,
+     books: plan.completedBooks,
+      reflections: plan.reflections,
+      order: plan.completedAt || plan.completionDate || ""
+    }));
+
+  const topics = roadmapTopics
+    .filter(topic => topic.done)
+    .map(topic => ({
+      type: "topic",
+      id: topic.id,
+      title: topic.title,
+       finished: topic.doneAt ? new Date(topic.doneAt).toLocaleDateString("en-CA") : "",
+      notes: topic.notes,
+      order: topic.doneAt || ""
+    }));
+
+  // In the order you finished them, so each new one goes on the end.
+  return [...plans, ...topics].sort((a, b) => a.order.localeCompare(b.order));
+}
+
+function renderJourneyBookcase() {
+  const bookcase = document.getElementById("journeyBookcase");
+
+  if (!bookcase) return;
+
+  journeyItems = finishedJourneyItems();
+
+  let place = 0;
+  let previousColor = null;
+  let shelfIndex = 0;
+  const shelves = [];
+
+  // One book's HTML. "flat" books lie on their side in a small stack.
+  function bookHTML(item, itemPlace, flat) {
+    const number = steadyNumber(item.id);
+
+    // Pick a color, but never the same as the book beside it.
+    let color = BOOK_COLORS[number % BOOK_COLORS.length];
+    if (color === previousColor) {
+      color = BOOK_COLORS[(number + 1) % BOOK_COLORS.length];
+    }
+    previousColor = color;
+
+    const size = flat
+      ? `width: ${62 + (number % 18)}px;`
+      : `height: ${74 + (number % 22)}%; width: ${24 + (number % 4) * 3}px;`;
+
+    return `
+      <button type="button"
+        class="shelf-book ${flat ? "is-flat" : ""} ${item.type === "topic" ? "is-topic" : ""}"
+        style="background: ${color}; ${size}"
+        onclick="showJourneyBook(${itemPlace}, this)"
+        aria-label="${escapeHTML(item.title)}">
+        <span class="shelf-book-title">${escapeHTML(item.title)}</span>
+      </button>
+    `;
+  }
+
+  // Keep adding shelves until every book has a place, then fill out
+  // whole sections so the bookcase stays rectangular.
+  while (place < journeyItems.length || shelves.length < MIN_SECTIONS * BOOKCASE_ROWS || shelves.length % BOOKCASE_ROWS) {
+    const look = shelfLook(shelfIndex);
+    const onShelf = journeyItems.slice(place, place + look.room);
+
+    const flatCount = look.flatStack ? Math.min(look.flatStack, Math.max(onShelf.length - 2, 0)) : 0;
+    const standing = onShelf.slice(0, onShelf.length - flatCount);
+    const lying = onShelf.slice(onShelf.length - flatCount);
+
+    const standingHTML = standing.map((item, index) => bookHTML(item, place + index, false)).join("");
+    const lyingHTML = lying.length
+      ? `<span class="flat-stack">${lying.map((item, index) =>
+          bookHTML(item, place + standing.length + index, true)).join("")}</span>`
+      : "";
+
+    const decor = look.decor ? SHELF_DECOR[look.decor] : "";
+
+    shelves.push(`
+      <div class="bookcase-shelf">
+        ${look.decorSide === "start" ? decor : ""}
+        ${standingHTML}
+        ${lyingHTML}
+        ${look.decorSide === "end" ? `<span class="decor-spacer"></span>${decor}` : ""}
+      </div>
+    `);
+
+    place += onShelf.length;
+    shelfIndex++;
+  }
+
+  const sections = shelves.length / BOOKCASE_ROWS;
+
+  bookcase.style.gridTemplateColumns = `repeat(${sections}, minmax(var(--bookcase-section), 1fr))`;
+  bookcase.innerHTML = shelves.join("");
+
+  if (!journeyItems.length) {
+    bookcase.insertAdjacentHTML("beforeend",
+      `<p class="bookcase-empty">Finish a reading plan or a roadmap topic to place your first book here.</p>`);
+  }
+
+  document.getElementById("bookcasePopup").hidden = true;
+}
+
+// How long between two dates, in plain words.
+function timeBetween(startText, endText) {
+  if (!startText || !endText) return "";
+
+  const days = Math.round((new Date(`${endText}T00:00`) - new Date(`${startText}T00:00`)) / 86400000);
+
+  if (days < 1) return "in one day";
+  if (days < 60) return `in ${days} days`;
+
+  const months = Math.round(days / 30.4);
+  return months < 24 ? `in about ${months} months` : `in about ${Math.round(months / 12)} years`;
+}
+
+function showJourneyBook(place, button) {
+  const item = journeyItems[place];
+  const popup = document.getElementById("bookcasePopup");
+  const area = document.getElementById("bookcaseArea");
+
+  if (!item || !popup) return;
+
+  // Tapping the same book again closes it.
+  if (!popup.hidden && popup.dataset.place == place) {
+    popup.hidden = true;
+    return;
+  }
+
+  popup.dataset.place = place;
+
+  popup.innerHTML = item.type === "plan" ? `
+    <p class="roadmap-popup-title">${escapeHTML(item.title)}</p>
+    <p class="bookcase-dates">
+      Started ${formatPlanDate(item.started)}<br>
+      Finished ${formatPlanDate(item.finished)} ${timeBetween(item.started, item.finished)}
+    </p>
+    <p class="bookcase-label">Books read</p>
+    <p class="bookcase-books">${item.books.map(escapeHTML).join(" · ")}</p>
+    ${item.reflections ? `
+      <p class="bookcase-label">Reflections</p>
+      <p class="bookcase-reflection">${escapeHTML(item.reflections)}</p>
+    ` : ""}
+  ` : `
+    <p class="roadmap-popup-title">${escapeHTML(item.title)}</p>
+    <p class="bookcase-dates">Topic finished ${formatPlanDate(item.finished)}</p>
+    ${item.notes ? `<p class="bookcase-reflection">${escapeHTML(item.notes)}</p>` : ""}
+  `;
+
+  popup.hidden = false;
+
+  // Place it just above the book, kept inside the bookcase area.
+  const areaBox = area.getBoundingClientRect();
+  const bookBox = button.getBoundingClientRect();
+  const half = popup.offsetWidth / 2;
+  const middle = bookBox.left + bookBox.width / 2 - areaBox.left;
+
+  popup.style.left = `${Math.min(Math.max(middle, half), areaBox.width - half)}px`;
+
+  // Open above the book, or below it if there isn't room above.
+  const roomAbove = bookBox.top - areaBox.top;
+  const opensDown = roomAbove < popup.offsetHeight + 10;
+
+  popup.classList.toggle("opens-down", opensDown);
+  popup.style.top = `${opensDown ? bookBox.bottom - areaBox.top : roomAbove}px`;
+}
+
+renderJourneyBookcase();
+
