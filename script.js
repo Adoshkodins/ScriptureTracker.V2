@@ -1046,7 +1046,8 @@ if (memorizationForm) {
       : null;
 
     const passageData = {
-      id: editingMemorizationId || Date.now().toString(),
+            ...existingPassage,
+            id: editingMemorizationId || Date.now().toString(),
       book: document.getElementById("memorizationBook").value,
       chapter: Number(document.getElementById("memorizationChapter").value),
       startVerse: Number(document.getElementById("memorizationStartVerse").value),
@@ -1056,7 +1057,8 @@ if (memorizationForm) {
       translation: document.getElementById("memorizationTranslation").value.trim(),
       text: document.getElementById("memorizationText").value.trim(),
       createdAt: existingPassage?.createdAt || new Date().toISOString(),
-      status: existingPassage?.status || "active"
+     status: existingPassage?.status || "active",
+      rating: existingPassage?.rating || 1
     };
 
     if (
@@ -1080,10 +1082,8 @@ if (memorizationForm) {
       memorizationLog.push(passageData);
     }
 
-    saveJournalData();
-
-    renderMemorizationPassages();
-    renderNoteSearchResults();
+     saveJournalData();
+    refreshMemorizationViews();
 
     memorizationForm.reset();
     editingMemorizationId = null;
@@ -1272,7 +1272,7 @@ if (newScriptureButton) {
 
     document.getElementById("memorizationFormArea").hidden = false;
   });
-  
+
 }/* ==========================================
    RECORD SCRIPTURE: DELETE WHILE EDITING
 ========================================== */
