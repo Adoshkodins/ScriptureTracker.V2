@@ -1030,7 +1030,7 @@ function editMemorizationPassage(passageId) {
   editingMemorizationId = passageId;
   
   memorizationEditReturnTo = activeQuickAction;
-  
+
   document.getElementById("memorizationBook").value = passage.book;
 
   populateMemorizationChapters();
@@ -1118,6 +1118,9 @@ if (memorizationForm) {
         document.getElementById("deleteMemorizationButton").hidden = true;
 
     alert("Scripture passage saved.");
+
+        returnAfterMemorizationEdit();
+
   });
 }
 
@@ -1287,6 +1290,7 @@ const newScriptureButton = document.getElementById("toggleNewScripture");
 if (newScriptureButton) {
   newScriptureButton.addEventListener("click", () => {
     // Start with an empty form, not in editing mode.
+        memorizationEditReturnTo = null;
         document.getElementById("deleteMemorizationButton").hidden = true;
     memorizationForm.reset();
     editingMemorizationId = null;
@@ -1318,6 +1322,27 @@ if (deleteMemorizationButton) {
       document.getElementById("memorizationChapter").innerHTML = '<option value="">Ch.</option>';
       document.getElementById("memorizationFormArea").hidden = true;
       deleteMemorizationButton.hidden = true;
+       returnAfterMemorizationEdit();
     }
   });
+}
+
+/* ==========================================
+   RECORD SCRIPTURE: GO BACK AFTER EDITING
+========================================== */
+
+// After saving or deleting an edit, return to Note Browser or
+// Review Verses if that is where you clicked Edit.
+function returnAfterMemorizationEdit() {
+  const returnTo = memorizationEditReturnTo;
+  memorizationEditReturnTo = null;
+
+  if (returnTo === "notes" || returnTo === "review") {
+    openQuickAction(returnTo);
+
+    document.getElementById("quickActionWorkspace").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  }
 }
