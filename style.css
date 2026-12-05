@@ -1231,3 +1231,11 @@ textarea::placeholder {
   border-radius: 8px;
   font-size: 11px;
 }
+
+/* ==========================================
+   HIDDEN ALWAYS MEANS HIDDEN
+========================================== */
+
+[hidden] {
+  display: none !important;
+}

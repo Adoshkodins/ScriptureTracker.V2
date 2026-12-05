@@ -15,8 +15,8 @@
   <header class="app-header">
     <div class="header-inner">
       <p class="eyebrow">YOUR PERSONAL FIELD JOURNAL</p>
-      <h1>Scripture Field Journal</h1>
-      <p class="header-subtitle">Read. Remember. Return.</p>
+       <h1 id="headerTitle">Scripture Field Journal</h1>
+      <p class="header-subtitle" id="headerSubtitle">Read. Remember. Return.</p>
     </div>
   </header>
 
@@ -24,7 +24,7 @@
   <main class="dashboard-container">
 
     <!-- OVERALL STATISTICS -->
-    <section class="overview-grid" aria-label="Overall statistics">
+    <section class="overview-grid" aria-label="Overall statistics" data-page="home">
 
       <article class="stat-card">
         <p class="card-label">Whole Bible</p>
@@ -47,7 +47,7 @@
     </section>
 
     <!-- READING PROGRESS -->
-    <section class="section-block" id="readingProgress">
+    <section class="section-block" id="readingProgress" data-page="home">
 
       <div class="section-heading">
         <div>
@@ -121,7 +121,7 @@
     </section>
 
     <!-- QUICK ACTIONS -->
-    <section class="section-block" id="quickActions">
+    <section class="section-block" id="quickActions" data-page="home">
 
       <div class="section-heading">
         <div>
@@ -342,7 +342,7 @@
 
 
     <!-- ACTIVITY AND PROGRESS -->
-    <section class="section-block" id="activityOverview">
+    <section class="section-block" id="activityOverview" data-page="home">
 
       <div class="section-heading">
         <div>
@@ -380,12 +380,12 @@
     </section>
 
         <!-- READING SECTION -->
-    <section class="section-block" id="readingSection" hidden>
+    <section class="section-block" id="readingSection" data-page="study" hidden>
 
       <div class="section-heading">
         <div>
           <p class="section-kicker">YOUR READING RECORD</p>
-          <h2>Read Through Scripture</h2>
+          <h2>Study</h2>
         </div>
       </div>
 
@@ -459,6 +459,9 @@
         <button type="button" onclick="selectPlanBooks('NT')">
           New Testament
         </button>
+                <button type="button" onclick="clearPlanBooks()">
+          Deselect
+        </button>
       </div>
 
       <div id="planBookSelection"></div>
@@ -476,27 +479,65 @@
 </div>
     </section> <!-- closes readingSection -->
 
+      <!-- MEMORY PAGE -->
+    <section class="section-block" id="memoryPage" data-page="memory" hidden>
+
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">HIDDEN IN YOUR HEART</p>
+          <h2>Memory</h2>
+        </div>
+      </div>
+
+      <div class="journey-placeholder">
+        <p class="placeholder-title">Practice is coming</p>
+        <p class="placeholder-description">
+          Typing, fill-in-the-blank, and phrase-ordering practice will live here.
+        </p>
+      </div>
+
+    </section> <!-- closes memoryPage -->
+
+    <!-- STATS PAGE -->
+    <section class="section-block" id="statsPage" data-page="stats" hidden>
+
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">BY THE NUMBERS</p>
+          <h2>Stats</h2>
+        </div>
+      </div>
+
+      <div class="journey-placeholder">
+        <p class="placeholder-title">Your numbers are coming</p>
+        <p class="placeholder-description">
+          Chapters read, most-read books, and plans completed will live here.
+        </p>
+      </div>
+
+    </section> <!-- closes statsPage -->
+  
   </main> <!-- closes dashboard-container -->
 
   <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-navigation" aria-label="Main navigation">
 
-    <button class="nav-item active" onclick="navigateTo('home')">
+    <button class="nav-item active" onclick="navigateTo('home')" data-nav="home">
       <span class="nav-symbol">⌂</span>
       <span>Home</span>
     </button>
 
-    <button class="nav-item" onclick="navigateTo('reading')">
-      <span class="nav-symbol">▤</span>
-      <span>Reading</span>
+    <button class="nav-item" onclick="navigateTo('reading')" data-nav="study">
+      <span class="nav-symbol">✎</span>
+      <span>Study</span>
     </button>
 
-    <button class="nav-item" onclick="navigateTo('memorization')">
+    <button class="nav-item" onclick="navigateTo('memorization')" data-nav="memory">
       <span class="nav-symbol">✳</span>
       <span>Memory</span>
     </button>
 
-    <button class="nav-item" onclick="navigateTo('statistics')">
+    <button class="nav-item" onclick="navigateTo('statistics')" data-nav="stats">
       <span class="nav-symbol">⌁</span>
       <span>Stats</span>
     </button>

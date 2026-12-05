@@ -466,6 +466,13 @@ function selectPlanBooks(testament) {
 
   renderPlanBookSelection();
 }
+
+function clearPlanBooks() {
+  // Uncheck every book, but leave the plan's name, description and date alone.
+  selectedPlanBooks = [];
+  renderPlanBookSelection();
+}
+
 /* ==========================================
    DATABASE CHECK
 ========================================== */
@@ -480,30 +487,46 @@ console.log("SCRIPTURE JOURNAL IS WORKING");
 ========================================== */
 
 function navigateTo(section) {
-  const readingSection = document.getElementById("readingSection");
+  // Older buttons use these names, so point them to the right page.
+  const pageNames = {
+    reading: "study",
+    books: "study",
+    memorization: "memory",
+    statistics: "stats"
+  };
 
-  if (section === "reading" || section === "books") {
-  readingSection.hidden = false;
-  renderReadingPlans();
+  const page = pageNames[section] || section;
 
-    readingSection.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
+    // Each page gets its own banner title and line. Change here
+  const banners = {
+    home:   { title: "Scripture Field Journal", subtitle: "Read. Reflect. Return." },
+    study:  { title: "Scripture Study",         subtitle: "Meditate On His Promises." },
+    memory: { title: "Scripture Memory",        subtitle: "Hide The Word." },
+    stats:  { title: "Scripture Stats",         subtitle: "Lamp Unto My Feet." }
+  };
 
-    return;
+  const banner = banners[page];
+
+  if (banner) {
+    document.getElementById("headerTitle").textContent = banner.title;
+    document.getElementById("headerSubtitle").textContent = banner.subtitle;
   }
 
-  if (section === "home") {
-    readingSection.hidden = true;
+  // Show only the sections that belong to this page.
+  document.querySelectorAll("[data-page]").forEach(element => {
+    element.hidden = element.dataset.page !== page;
+  });
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
+  // Light up the matching button in the bottom bar.
+  document.querySelectorAll(".nav-item").forEach(button => {
+    button.classList.toggle("active", button.dataset.nav === page);
+  });
+
+  if (page === "study") {
+    renderReadingPlans();
   }
 
-  console.log("Navigation requested:", section);
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 /* ==========================================
