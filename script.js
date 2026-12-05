@@ -1013,9 +1013,12 @@ function editMemorizationPassage(passageId) {
   document.getElementById("memorizationTranslation").value = passage.translation;
   document.getElementById("memorizationText").value = passage.text;
 
-  document.getElementById("memorizationWorkspace").hidden = false;
+    document.getElementById("memorizationWorkspace").hidden = false;
   document.querySelector(".note-browser").hidden = true;
+  document.getElementById("reviewWorkspace").hidden = true;
   document.getElementById("quickActionWorkspace").hidden = false;
+  activeQuickAction = "memorization";
+  document.getElementById("memorizationFormArea").hidden = false;
 
   document.getElementById("memorizationForm").scrollIntoView({
     behavior: "smooth",
@@ -1079,6 +1082,8 @@ if (memorizationForm) {
     const chapterSelect = document.getElementById("memorizationChapter");
     chapterSelect.innerHTML = '<option value="">Ch.</option>';
 
+        document.getElementById("memorizationFormArea").hidden = true;
+        s
     alert("Scripture passage saved.");
   });
 }
@@ -1237,5 +1242,22 @@ function renderReviewVerses() {
 
     card.append(marker, reference, translation, scriptureText, date, actions);
     reviewList.appendChild(card);
+  });
+}
+
+/* ==========================================
+   RECORD SCRIPTURE: + NEW SCRIPTURE BUTTON
+========================================== */
+
+const newScriptureButton = document.getElementById("toggleNewScripture");
+
+if (newScriptureButton) {
+  newScriptureButton.addEventListener("click", () => {
+    // Start with an empty form, not in editing mode.
+    memorizationForm.reset();
+    editingMemorizationId = null;
+    document.getElementById("memorizationChapter").innerHTML = '<option value="">Ch.</option>';
+
+    document.getElementById("memorizationFormArea").hidden = false;
   });
 }
