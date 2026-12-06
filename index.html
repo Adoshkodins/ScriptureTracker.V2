@@ -426,69 +426,80 @@
 
         <!-- CREATE A READING PLAN (opens from the dashed card) -->
 
-<div class="journey-card" id="createPlanArea">
+<div class="study-form-card is-plan-form" id="createPlanArea">
+  <form id="readingPlanForm" class="study-form">
 
-  <div class="journey-intro">
-    <h3>Create a Reading Plan</h3>
-    <p>Choose the books you want to read and begin a new study.</p>
-  </div>
+    <p class="study-form-title">New reading plan</p>
 
-  <form id="readingPlanForm">
+    <label for="planName">Name</label>
+    <input type="text" id="planName" placeholder="Example: Whole Bible 2027" required>
 
-    <label for="planName">Plan Name</label>
-    <input
-      type="text"
-      id="planName"
-      placeholder="Example: My First Bible Read-Through"
-      required
-    >
+    <label for="planDescription">Description</label>
+    <input type="text" id="planDescription" placeholder="A little about this plan (optional)">
 
-    <label for="planDescription">Description (optional)</label>
-    <input
-      type="text"
-      id="planDescription"
-      placeholder="A little about this reading plan..."
-    >
+    <label for="planStartDate">Start date</label>
+    <input type="date" id="planStartDate" required>
 
-    <label for="planStartDate">Start Date</label>
-    <input
-      type="date"
-      id="planStartDate"
-      required
-    >
+    <p class="study-form-label">Books</p>
 
-    <div class="plan-book-selection">
-      <h4>Select Books</h4>
-
-      <div class="plan-selection-actions">
-        <button type="button" onclick="selectPlanBooks('ALL')">
-          Entire Bible
-        </button>
-
-        <button type="button" onclick="selectPlanBooks('OT')">
-          Old Testament
-        </button>
-
-        <button type="button" onclick="selectPlanBooks('NT')">
-          New Testament
-        </button>
-                <button type="button" onclick="clearPlanBooks()">
-          Deselect
-        </button>
-      </div>
-
-      <div id="planBookSelection"></div>
-
-      <p id="selectedBookCount">0 books selected</p>
+    <div class="plan-selection-actions">
+      <button type="button" class="tiny-button" onclick="selectPlanBooks('ALL')">Entire Bible</button>
+      <button type="button" class="tiny-button" onclick="selectPlanBooks('OT')">Old Testament</button>
+      <button type="button" class="tiny-button" onclick="selectPlanBooks('NT')">New Testament</button>
+      <button type="button" class="tiny-button" onclick="clearPlanBooks()">Deselect</button>
     </div>
 
-    <button type="submit" class="section-button">
-      Create Reading Plan
-    </button>
+    <select id="planBookAdd" aria-label="Add a book" onchange="addPlanBook(this)"></select>
+
+    <div id="planBookSelection" class="plan-book-tags"></div>
+
+    <p id="selectedBookCount" class="selected-count">0 books selected</p>
+
+    <div class="study-form-buttons">
+      <button type="button" class="tiny-button" onclick="toggleCreatePlanForm()">Cancel</button>
+      <button type="submit" class="tiny-button tiny-button-plan">Create plan</button>
+    </div>
 
   </form>
-
 </div> <!-- closes createPlanArea -->
+
+
+        <!-- CREATE A STUDY (opens from the New card) -->
+        <div class="study-form-card" id="createStudyArea" hidden>
+          <form id="studyForm" class="study-form" onsubmit="saveStudy(event)">
+
+            <p class="study-form-title">New study</p>
+
+            <label for="studyName">Name</label>
+            <input type="text" id="studyName" placeholder="Example: The Sermon on the Mount" required>
+
+            <p class="study-form-label">Begin at</p>
+            <div class="study-range-row">
+              <select id="studyStartBook" aria-label="Starting book" required></select>
+              <select id="studyStartChapter" aria-label="Starting chapter" required></select>
+              <input type="number" id="studyStartVerse" aria-label="Starting verse" min="1" value="1" required>
+            </div>
+
+            <p class="study-form-label">End at</p>
+            <div class="study-range-row">
+              <select id="studyEndBook" aria-label="Ending book" required></select>
+              <select id="studyEndChapter" aria-label="Ending chapter" required></select>
+              <input type="number" id="studyEndVerse" aria-label="Ending verse" min="1" placeholder="Verse" required>
+            </div>
+
+            <label for="studyNotes">Notes</label>
+            <textarea id="studyNotes" placeholder="What do you hope to learn?"></textarea>
+
+            <label for="studyStartDate">Start date</label>
+            <input type="date" id="studyStartDate" required>
+
+            <div class="study-form-buttons">
+              <button type="button" class="tiny-button" onclick="toggleCreateStudyForm()">Cancel</button>
+              <button type="submit" class="tiny-button tiny-button-solid">Create study</button>
+            </div>
+
+          </form>
+        </div> <!-- closes createStudyArea -->
 
         <!-- 4. STUDY CALENDAR -->
         <details class="study-calendar" id="studyCalendar">
@@ -507,21 +518,13 @@
     </section> <!-- closes readingSection -->
 
       <!-- MEMORY PAGE -->
-    <section class="section-block" id="memoryPage" data-page="memory" hidden>
+        <section class="section-block memory-page" id="memoryPage" data-page="memory" hidden>
 
-      <div class="section-heading">
-        <div>
-          <p class="section-kicker">HIDDEN IN YOUR HEART</p>
-          <h2>Memory</h2>
-        </div>
-      </div>
+      <!-- YOUR PASSAGES (built by script.js) -->
+      <div class="memory-strip" id="memoryStrip"></div>
 
-      <div class="journey-placeholder">
-        <p class="placeholder-title">Practice is coming</p>
-        <p class="placeholder-description">
-          Typing, fill-in-the-blank, and phrase-ordering practice will live here.
-        </p>
-      </div>
+      <!-- PRACTICE (built by script.js) -->
+      <div class="practice-card" id="practiceCard"></div>
 
     </section> <!-- closes memoryPage -->
 

@@ -279,10 +279,14 @@ function renderReadingPlans() {
     .filter(plan => !plan.pinned)
     .map(createPlanCard)
     .join("") + `
-      <button type="button" class="plan-card plan-card-new" onclick="toggleCreatePlanForm()">
+            <div class="plan-card plan-card-new">
         <span class="plan-card-plus">+</span>
-        <span class="plan-card-name">New reading plan</span>
-      </button>
+        <span class="plan-card-name">Start something new</span>
+        <span class="new-choices">
+          <button type="button" class="tiny-button" onclick="toggleCreatePlanForm()">Reading plan</button>
+          <button type="button" class="tiny-button" onclick="toggleCreateStudyForm()">Study</button>
+        </span>
+      </div>
     `;
 
   completedList.innerHTML = completedPlans.map(createPlanCard).join("");
@@ -292,6 +296,7 @@ function renderReadingPlans() {
 }
 
 function createPlanCard(plan) {
+   if (plan.kind === "study") return createStudyCard(plan);
   const totalBooks = plan.selectedBooks.length;
   const doneBooks = plan.completedBooks.length;
   const percent = totalBooks ? Math.round((doneBooks / totalBooks) * 100) : 0;
@@ -396,6 +401,7 @@ function openReadingPlan(planId) {
   const plan = readingPlans.find(item => item.id === planId);
 
   if (!plan) return;
+    if (plan.kind === "study") return openStudy(plan);
 
     const planDetail = document.getElementById("planDetail");
 
@@ -407,13 +413,16 @@ function openReadingPlan(planId) {
   planDetail.innerHTML = `
     <div class="journey-card">
 
-      <button
-        type="button"
-        class="section-button"
-        onclick="renderReadingPlans()"
-      >
-        Back to Reading Plans
-      </button>
+      <div class="plan-detail-top">
+        <button type="button" class="tiny-button plan-delete-button"
+          onclick="deleteReadingPlan('${plan.id}')">
+          Delete
+        </button>
+
+        <button type="button" class="section-button" onclick="renderReadingPlans()">
+          Back to Reading Plans
+        </button>
+      </div>
 
       <div class="journey-intro">
         <h3>${plan.name}</h3>
@@ -475,22 +484,41 @@ let selectedPlanBooks = [];
 
 function renderPlanBookSelection() {
   const selectionArea = document.getElementById("planBookSelection");
+  const addMenu = document.getElementById("planBookAdd");
 
-  if (!selectionArea) return;
+  if (!selectionArea || !addMenu) return;
 
-  selectionArea.innerHTML = bibleBooks.map(book => `
-    <label class="plan-book-option">
-      <input
-        type="checkbox"
-        value="${book.name}"
-        ${selectedPlanBooks.includes(book.name) ? "checked" : ""}
-        onchange="togglePlanBook('${book.name}')"
-      >
-      <span>${book.name}</span>
-    </label>
+  // Chosen books, shown in Bible order, each with a × to remove it.
+  const chosen = bibleBooks
+    .map(book => book.name)
+    .filter(name => selectedPlanBooks.includes(name));
+
+  selectionArea.innerHTML = chosen.map(name => `
+    <span class="plan-book-tag">
+      ${name}
+      <button type="button" aria-label="Remove ${name}" onclick="removePlanBook('${name}')">×</button>
+    </span>
   `).join("");
 
+  // The menu only offers books that aren't chosen yet.
+  addMenu.innerHTML = `<option value="">+ Add a book</option>` + bibleBooks
+    .filter(book => !selectedPlanBooks.includes(book.name))
+    .map(book => `<option value="${book.name}">${book.name}</option>`)
+    .join("");
+
   updateSelectedBookCount();
+}
+
+function addPlanBook(menu) {
+  if (!menu.value) return;
+
+  selectedPlanBooks.push(menu.value);
+  renderPlanBookSelection();
+}
+
+function removePlanBook(bookName) {
+  selectedPlanBooks = selectedPlanBooks.filter(name => name !== bookName);
+  renderPlanBookSelection();
 }
 
 function togglePlanBook(bookName) {
@@ -586,6 +614,9 @@ function navigateTo(section) {
     if (page === "home") {
     renderJourneyBookcase();
   }
+    if (page === "memory") {
+    renderMemoryPage();
+  }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -599,6 +630,9 @@ function toggleCreatePlanForm() {
   if (!createPlanArea) return;
 
     createPlanArea.hidden = !createPlanArea.hidden;
+
+      // Only one "new" form open at a time.
+  document.getElementById("createStudyArea").hidden = true;
 
   if (!createPlanArea.hidden) {
     createPlanArea.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -2512,8 +2546,10 @@ function steadyNumber(text) {
 function finishedJourneyItems() {
   const plans = readingPlans
     .filter(plan => plan.status === "completed")
-    .map(plan => ({
-      type: "plan",
+       .map(plan => ({
+      type: plan.kind === "study" ? "study" : "plan",
+      range: plan.kind === "study" ? studyRange(plan) : "",
+      notes: plan.description,
       id: plan.id,
       title: plan.name,
       started: plan.startDate,
@@ -2567,7 +2603,7 @@ function renderJourneyBookcase() {
 
     return `
       <button type="button"
-        class="shelf-book ${flat ? "is-flat" : ""} ${item.type === "topic" ? "is-topic" : ""}"
+         class="shelf-book ${flat ? "is-flat" : ""} ${item.type === "topic" ? "is-topic" : ""} ${item.type === "study" ? "is-study" : ""}"
         style="background: ${color}; ${size}"
         onclick="showJourneyBook(${itemPlace}, this)"
         aria-label="${escapeHTML(item.title)}">
@@ -2648,7 +2684,19 @@ function showJourneyBook(place, button) {
 
   popup.dataset.place = place;
 
-  popup.innerHTML = item.type === "plan" ? `
+    popup.innerHTML = item.type === "study" ? `
+    <p class="roadmap-popup-title">${escapeHTML(item.title)}</p>
+    <p class="bookcase-dates">
+      Started ${formatPlanDate(item.started)}<br>
+      Finished ${formatPlanDate(item.finished)} ${timeBetween(item.started, item.finished)}
+    </p>
+    <p class="bookcase-label">Studied</p>
+    <p class="bookcase-books">${item.range}</p>
+    ${item.reflections ? `
+      <p class="bookcase-label">Reflections</p>
+      <p class="bookcase-reflection">${escapeHTML(item.reflections)}</p>
+    ` : ""}
+  ` : item.type === "plan" ? `
     <p class="roadmap-popup-title">${escapeHTML(item.title)}</p>
     <p class="bookcase-dates">
       Started ${formatPlanDate(item.started)}<br>
@@ -2685,4 +2733,829 @@ function showJourneyBook(place, button) {
 }
 
 renderJourneyBookcase();
+
+/* ==========================================
+   STUDY: STUDIES (A RANGE OF CHAPTERS)
+========================================== */
+
+// Fills a chapter menu with 1..N for the chosen book.
+function fillChapterMenu(bookMenu, chapterMenu) {
+  const book = bibleBooks.find(item => item.name === bookMenu.value);
+
+  chapterMenu.innerHTML = `<option value="">Ch.</option>` + (book
+    ? Array.from({ length: book.chapters }, (_, index) =>
+        `<option value="${index + 1}">${index + 1}</option>`).join("")
+    : "");
+}
+
+function setUpStudyForm() {
+  const startBook = document.getElementById("studyStartBook");
+  const endBook = document.getElementById("studyEndBook");
+
+  if (!startBook || !endBook) return;
+
+  const bookOptions = `<option value="">Book</option>` +
+    bibleBooks.map(book => `<option value="${book.name}">${book.name}</option>`).join("");
+
+  startBook.innerHTML = bookOptions;
+  endBook.innerHTML = bookOptions;
+
+  const startChapter = document.getElementById("studyStartChapter");
+  const endChapter = document.getElementById("studyEndChapter");
+
+  fillChapterMenu(startBook, startChapter);
+  fillChapterMenu(endBook, endChapter);
+
+  startBook.addEventListener("change", () => {
+    fillChapterMenu(startBook, startChapter);
+
+    // Most studies stay in one book, so start the end there too.
+    if (!endBook.value) {
+      endBook.value = startBook.value;
+      fillChapterMenu(endBook, endChapter);
+    }
+  });
+
+  endBook.addEventListener("change", () => fillChapterMenu(endBook, endChapter));
+
+  document.getElementById("studyStartDate").value = new Date().toLocaleDateString("en-CA");
+}
+
+function toggleCreateStudyForm() {
+  const area = document.getElementById("createStudyArea");
+
+  area.hidden = !area.hidden;
+  document.getElementById("createPlanArea").hidden = true;
+
+  if (!area.hidden) {
+    area.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("studyName").focus();
+  }
+}
+
+// Every chapter from the start to the end, like "Matthew 5", "Matthew 6"...
+function chaptersBetween(start, end) {
+  const names = bibleBooks.map(book => book.name);
+  const chapters = [];
+
+  for (let bookIndex = names.indexOf(start.book); bookIndex <= names.indexOf(end.book); bookIndex++) {
+    const book = bibleBooks[bookIndex];
+    const first = bookIndex === names.indexOf(start.book) ? start.chapter : 1;
+    const last = bookIndex === names.indexOf(end.book) ? end.chapter : book.chapters;
+
+    for (let chapter = first; chapter <= last; chapter++) {
+      chapters.push(`${book.name} ${chapter}`);
+    }
+  }
+
+  return chapters;
+}
+
+// "Matthew 5:1 – 7:29" or "Ruth 1:1 – Esther 10:3"
+function studyRange(study) {
+  const { start, end } = study;
+  const endText = start.book === end.book
+    ? `${end.chapter}:${end.verse}`
+    : `${end.book} ${end.chapter}:${end.verse}`;
+
+  return `${start.book} ${start.chapter}:${start.verse} – ${endText}`;
+}
+
+function saveStudy(event) {
+  event.preventDefault();
+
+  const start = {
+    book: document.getElementById("studyStartBook").value,
+    chapter: Number(document.getElementById("studyStartChapter").value),
+    verse: Number(document.getElementById("studyStartVerse").value)
+  };
+
+  const end = {
+    book: document.getElementById("studyEndBook").value,
+    chapter: Number(document.getElementById("studyEndChapter").value),
+    verse: Number(document.getElementById("studyEndVerse").value)
+  };
+
+  // Make sure the end comes after the start.
+  const names = bibleBooks.map(book => book.name);
+  const startSpot = [names.indexOf(start.book), start.chapter, start.verse];
+  const endSpot = [names.indexOf(end.book), end.chapter, end.verse];
+  const endIsBefore = endSpot[0] < startSpot[0] ||
+    (endSpot[0] === startSpot[0] && (endSpot[1] < startSpot[1] ||
+    (endSpot[1] === startSpot[1] && endSpot[2] < startSpot[2])));
+
+  if (endIsBefore) {
+    alert("The end of the study needs to come after the beginning.");
+    return;
+  }
+
+  readingPlans.push({
+    id: crypto.randomUUID(),
+    kind: "study",
+    name: document.getElementById("studyName").value.trim(),
+    description: document.getElementById("studyNotes").value.trim(),
+    startDate: document.getElementById("studyStartDate").value,
+    start: start,
+    end: end,
+    chapters: chaptersBetween(start, end),
+    place: null,
+    selectedBooks: [],
+    completedBooks: [],
+    completionDate: null,
+    reflections: "",
+    status: "active"
+  });
+
+  saveJournalData();
+
+  document.getElementById("studyForm").reset();
+  setUpStudyForm();
+  document.getElementById("createStudyArea").hidden = true;
+
+  renderReadingPlans();
+}
+
+// Turns a spot into something that can be compared: [book, chapter, verse].
+function studySpot(spot) {
+  const names = bibleBooks.map(book => book.name);
+  return [names.indexOf(spot.book), Number(spot.chapter), Number(spot.verse)];
+}
+
+// True if spot "a" is the same as or after spot "b".
+function isAtOrAfter(a, b) {
+  const [aBook, aChapter, aVerse] = studySpot(a);
+  const [bBook, bChapter, bVerse] = studySpot(b);
+
+  if (aBook !== bBook) return aBook > bBook;
+  if (aChapter !== bChapter) return aChapter > bChapter;
+  return aVerse >= bVerse;
+}
+
+// How many whole chapters are behind you.
+function chaptersPassed(study) {
+  if (study.status === "completed") return study.chapters.length;
+  if (!study.place) return 0;
+
+  const index = study.chapters.indexOf(`${study.place.book} ${study.place.chapter}`);
+  return Math.max(index, 0);
+}
+
+function placeText(spot) {
+  return `${spot.book} ${spot.chapter}:${spot.verse}`;
+}
+
+function createStudyCard(study) {
+  const total = study.chapters.length;
+  const done = chaptersPassed(study);
+  const percent = total ? Math.round((done / total) * 100) : 0;
+
+  const footer = study.status === "completed"
+    ? `Finished ${formatPlanDate(study.completionDate)}`
+    : study.place
+      ? `You're at <strong>${placeText(study.place)}</strong>`
+      : `Begins at <strong>${placeText(study.start)}</strong>`;
+
+  return `
+    <div class="plan-card is-study ${study.pinned ? "is-pinned" : "is-compact"}"
+      role="button" tabindex="0"
+      onclick="openReadingPlan('${study.id}')">
+
+      <button type="button" class="plan-card-ribbon"
+        title="${study.pinned ? "Unpin" : "Pin to the top"}"
+        aria-label="${study.pinned ? "Unpin" : "Pin to the top"}"
+        onclick="event.stopPropagation(); togglePinned('${study.id}')"></button>
+
+      <span class="plan-card-name">${escapeHTML(study.name)}</span>
+      <span class="plan-card-description">${studyRange(study)}</span>
+
+      <span class="plan-card-track">
+        <span class="plan-card-fill" style="width: ${percent}%"></span>
+      </span>
+
+      <span class="plan-card-meta">
+        <span>${done} of ${total} chapters</span>
+        <span>${percent}%</span>
+      </span>
+
+      <span class="plan-card-next">${footer}</span>
+    </div>
+  `;
+}
+
+function openStudy(study) {
+  const planDetail = document.getElementById("planDetail");
+  const here = study.place || study.start;
+
+  document.getElementById("studyOverview").hidden = true;
+  planDetail.hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  // Only the books inside this study.
+  const books = [...new Set(study.chapters.map(chapter => chapter.replace(/ \d+$/, "")))];
+
+  planDetail.innerHTML = `
+    <div class="journey-card is-study-detail">
+
+      <button type="button" class="section-button" onclick="renderReadingPlans()">
+        Back
+      </button>
+
+      <div class="journey-intro">
+        <h3>${escapeHTML(study.name)}</h3>
+        <p>${studyRange(study)}</p>
+        ${study.description ? `<p>${escapeHTML(study.description)}</p>` : ""}
+        <p>Started: ${formatPlanDate(study.startDate)}</p>
+        ${study.completionDate ? `<p>Completed: ${formatPlanDate(study.completionDate)}</p>` : ""}
+        <p>${chaptersPassed(study)} of ${study.chapters.length} chapters behind you</p>
+      </div>
+
+      <form class="study-place" onsubmit="saveStudyPlace(event, '${study.id}')">
+        <p class="study-form-label">${study.status === "completed" ? "Finished at" : "You're at"}</p>
+
+        <div class="study-range-row">
+          <select id="placeBook" aria-label="Book" onchange="fillPlaceChapters('${study.id}')">
+            ${books.map(book => `<option ${book === here.book ? "selected" : ""}>${book}</option>`).join("")}
+          </select>
+          <select id="placeChapter" aria-label="Chapter"></select>
+          <input type="number" id="placeVerse" aria-label="Verse" min="1" value="${here.verse}" required>
+        </div>
+
+        <div class="study-form-buttons">
+          <button type="button" class="tiny-button" onclick="nextStudyChapter('${study.id}')">Next chapter</button>
+          <button type="button" class="tiny-button" onclick="finishStudy('${study.id}')">Finished</button>
+          <button type="submit" class="tiny-button tiny-button-solid">Save my place</button>
+        </div>
+      </form>
+
+      <div class="plan-reflections">
+        <h3>Reflections</h3>
+        <p>Record your thoughts, observations, and reflections from this study.</p>
+        <textarea id="planReflections" placeholder="Write your reflections here..."
+          oninput="savePlanReflections('${study.id}', this.value)"></textarea>
+      </div>
+
+      <button type="button" class="tiny-button study-delete" onclick="deleteStudy('${study.id}')">
+        Delete study
+      </button>
+    </div>
+  `;
+
+  fillPlaceChapters(study.id, here.chapter);
+  document.getElementById("planReflections").value = study.reflections || "";
+}
+
+// The chapter menu only lists chapters of this book that are in the study.
+function fillPlaceChapters(studyId, selectedChapter) {
+  const study = readingPlans.find(item => item.id === studyId);
+  const book = document.getElementById("placeBook").value;
+
+  const chapters = study.chapters
+    .filter(chapter => chapter.replace(/ \d+$/, "") === book)
+    .map(chapter => Number(chapter.match(/\d+$/)[0]));
+
+  document.getElementById("placeChapter").innerHTML = chapters
+    .map(chapter => `<option value="${chapter}" ${chapter === Number(selectedChapter) ? "selected" : ""}>${chapter}</option>`)
+    .join("");
+}
+
+// Saves your place. "stay" keeps the study open (for Next chapter);
+// otherwise you go back to the Study page.
+function setStudyPlace(study, place, stay) {
+  study.place = place;
+
+  // Reaching the end finishes the study and puts it on your bookcase.
+  if (isAtOrAfter(place, study.end)) {
+    study.place = { ...study.end };
+    study.status = "completed";
+    study.completionDate = study.completionDate || new Date().toLocaleDateString("en-CA");
+    study.completedAt = study.completedAt || new Date().toISOString();
+  } else {
+    study.status = "active";
+    study.completionDate = null;
+    study.completedAt = null;
+  }
+
+    saveJournalData();
+
+  if (study.status === "completed") {
+    alert(`"${study.name}" is finished! It's on your bookcase on the Home page.`);
+    renderReadingPlans();
+  } else if (stay) {
+    openStudy(study);
+  } else {
+    renderReadingPlans();
+  }
+}
+
+function saveStudyPlace(event, studyId) {
+  event.preventDefault();
+
+  const study = readingPlans.find(item => item.id === studyId);
+
+  if (!study) return;
+
+  setStudyPlace(study, {
+    book: document.getElementById("placeBook").value,
+    chapter: Number(document.getElementById("placeChapter").value),
+    verse: Number(document.getElementById("placeVerse").value)
+  });
+}
+
+// Jumps to verse 1 of the next chapter in the study.
+function nextStudyChapter(studyId) {
+  const study = readingPlans.find(item => item.id === studyId);
+  const here = study.place || study.start;
+  const index = study.chapters.indexOf(`${here.book} ${here.chapter}`);
+  const next = study.chapters[index + 1];
+
+  if (!next) {
+    finishStudy(studyId);
+    return;
+  }
+
+  setStudyPlace(study, {
+    book: next.replace(/ \d+$/, ""),
+    chapter: Number(next.match(/\d+$/)[0]),
+    verse: 1
+  }, true);
+}
+
+function finishStudy(studyId) {
+  const study = readingPlans.find(item => item.id === studyId);
+
+    if (!study || !confirm(`Mark "${study.name}" as finished?`)) return;
+
+  setStudyPlace(study, { ...study.end });
+}
+
+function deleteStudy(studyId) {
+  const study = readingPlans.find(item => item.id === studyId);
+
+  if (!study || !confirm(`Delete the study "${study.name}"?`)) return;
+
+  readingPlans = readingPlans.filter(item => item.id !== studyId);
+  saveJournalData();
+  renderReadingPlans();
+}
+
+setUpStudyForm();
+
+/* ==========================================
+   STUDY: DELETE A READING PLAN
+========================================== */
+
+function deleteReadingPlan(planId) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (!plan || !confirm(`Delete the reading plan "${plan.name}"? This can't be undone.`)) return;
+
+  readingPlans = readingPlans.filter(item => item.id !== planId);
+
+  saveJournalData();
+  updateReadingStats();
+  renderReadingPlans();
+}
+
+/* ==========================================
+   MEMORY PAGE: PRACTICE
+========================================== */
+
+let memorySelectedId = null;
+let memoryMode = "type";       // "type", "blanks", or "order"
+let memoryPart = -1;           // -1 = whole passage, 0+ = one part
+let memoryHints = false;       // first letters shown while typing
+let blankSpots = [];           // which words are blanks right now
+let orderPieces = [];          // the shuffled phrases
+let orderPicked = [];          // phrases tapped into the answer, in order
+let memoryChecked = false;
+
+// Passages being memorized first (3s, then 2s, then 1s), then memorized ones.
+function memoryPassages() {
+  const active = memorizationLog
+    .filter(passage => passage.status !== "completed")
+    .sort((a, b) => Number(getRatingValue(b)) - Number(getRatingValue(a)));
+
+  const memorized = memorizationLog.filter(passage => passage.status === "completed");
+
+  return [...active, ...memorized];
+}
+
+function passageReference(passage) {
+  return `${passage.book} ${passage.chapter}:${passage.startVerse}` +
+    (passage.endVerse ? `-${passage.endVerse}` : "");
+}
+
+// Average of every practice score, or null if never practiced.
+function passageAccuracy(passage) {
+  const history = passage.practiceHistory || [];
+  if (!history.length) return null;
+  return Math.round(history.reduce((total, item) => total + item.score, 0) / history.length);
+}
+
+function wordsOf(text) {
+  return text.trim().split(/\s+/).filter(Boolean);
+}
+
+// Lowercase, no punctuation, so "Shepherd;" matches "shepherd".
+function plainWord(word) {
+  return word.toLowerCase().replace(/[^a-z0-9']/g, "");
+}
+
+// Long passages are split into parts at the ends of sentences.
+function passageParts(passage) {
+  const words = wordsOf(passage.text);
+  if (words.length <= 40) return [];
+
+  const sentences = passage.text.trim().split(/(?<=[.;:!?])\s+/);
+  const parts = [];
+  let current = "";
+
+  sentences.forEach(sentence => {
+    if (current && wordsOf(current + " " + sentence).length > 35) {
+      parts.push(current);
+      current = sentence;
+    } else {
+      current = current ? `${current} ${sentence}` : sentence;
+    }
+  });
+
+  if (current) parts.push(current);
+  return parts.length > 1 ? parts : [];
+}
+
+function practiceText(passage) {
+  const parts = passageParts(passage);
+  return memoryPart >= 0 && parts[memoryPart] ? parts[memoryPart] : passage.text;
+}
+
+function renderMemoryPage() {
+  const strip = document.getElementById("memoryStrip");
+  const card = document.getElementById("practiceCard");
+
+  if (!strip || !card) return;
+
+  const passages = memoryPassages();
+
+  if (!passages.length) {
+    strip.innerHTML = "";
+    card.innerHTML = `
+      <p class="practice-empty">
+        Save a passage in <strong>Record Scripture</strong> on the Home page, and you can practice it here.
+      </p>`;
+    return;
+  }
+
+  if (!passages.some(passage => passage.id === memorySelectedId)) {
+    memorySelectedId = passages[0].id;
+  }
+
+  strip.innerHTML = passages.map(passage => {
+    const accuracy = passageAccuracy(passage);
+    const memorized = passage.status === "completed";
+
+    return `
+      <button type="button"
+        class="memory-tile ${passage.id === memorySelectedId ? "is-selected" : ""}"
+        onclick="selectMemoryPassage('${passage.id}')">
+        <span class="memory-tile-flower ${memorized ? "is-memorized" : ""}">❀</span>
+        <span class="memory-tile-ref">${passageReference(passage)}</span>
+        <span class="memory-tile-meta">${memorized ? "Memorized" : `Rating ${getRatingValue(passage)}`}</span>
+        <span class="memory-ring" style="--accuracy: ${accuracy ?? 0}">
+          <span>${accuracy === null ? "–" : `${accuracy}%`}</span>
+        </span>
+      </button>
+    `;
+  }).join("");
+
+  renderPracticeCard();
+}
+
+function selectMemoryPassage(passageId) {
+  memorySelectedId = passageId;
+  memoryPart = -1;
+  resetPractice();
+  renderMemoryPage();
+}
+
+function setMemoryMode(mode) {
+  memoryMode = mode;
+  resetPractice();
+  renderPracticeCard();
+}
+
+function setMemoryPart(part) {
+  memoryPart = part;
+  resetPractice();
+  renderPracticeCard();
+}
+
+function resetPractice() {
+  memoryChecked = false;
+  blankSpots = [];
+  orderPieces = [];
+  orderPicked = [];
+}
+
+function renderPracticeCard() {
+  const card = document.getElementById("practiceCard");
+  const passage = memorizationLog.find(item => item.id === memorySelectedId);
+
+  if (!card || !passage) return;
+
+  const parts = passageParts(passage);
+  const accuracy = passageAccuracy(passage);
+  const tries = (passage.practiceHistory || []).length;
+
+  const modes = [
+    { key: "type", label: "Type it" },
+    { key: "blanks", label: "Fill the blanks" },
+    { key: "order", label: "Put it in order" }
+  ];
+
+  card.innerHTML = `
+    <div class="practice-head">
+      <div>
+        <p class="practice-ref">${passageReference(passage)}</p>
+        <p class="practice-sub">${escapeHTML(passage.translation)} · ${tries ? `${accuracy}% accuracy over ${tries} ${tries === 1 ? "try" : "tries"}` : "Not practiced yet"}</p>
+      </div>
+      <span class="practice-flower ${passage.status === "completed" ? "is-memorized" : ""}">❀</span>
+    </div>
+
+    ${parts.length ? `
+      <div class="practice-parts">
+        <button type="button" class="part-chip ${memoryPart === -1 ? "is-on" : ""}" onclick="setMemoryPart(-1)">Whole passage</button>
+        ${parts.map((_, index) => `
+          <button type="button" class="part-chip ${memoryPart === index ? "is-on" : ""}" onclick="setMemoryPart(${index})">Part ${index + 1}</button>
+        `).join("")}
+      </div>
+    ` : ""}
+
+    <div class="practice-modes" role="tablist">
+      ${modes.map(mode => `
+        <button type="button" role="tab" class="mode-tab ${memoryMode === mode.key ? "is-on" : ""}"
+          aria-selected="${memoryMode === mode.key}" onclick="setMemoryMode('${mode.key}')">${mode.label}</button>
+      `).join("")}
+    </div>
+
+    <div class="practice-body" id="practiceBody"></div>
+  `;
+
+  if (memoryMode === "type") renderTypePractice(passage);
+  if (memoryMode === "blanks") renderBlankPractice(passage);
+  if (memoryMode === "order") renderOrderPractice(passage);
+}
+
+function recordPractice(passage, score) {
+  if (!passage.practiceHistory) passage.practiceHistory = [];
+
+  passage.practiceHistory.push({
+    date: new Date().toISOString(),
+    mode: memoryMode,
+    part: memoryPart,
+    score: score
+  });
+
+  saveJournalData();
+}
+
+function scoreLine(score) {
+  const note = score === 100 ? "Perfect!" : score >= 80 ? "So close." : score >= 50 ? "Getting there." : "Keep at it.";
+  return `<p class="practice-score"><strong>${score}%</strong> ${note}</p>`;
+}
+
+
+/* ---------- Type it ---------- */
+
+function renderTypePractice(passage) {
+  const body = document.getElementById("practiceBody");
+  const text = practiceText(passage);
+
+  // "The Lord is my shepherd;" becomes "T L i m s;"
+  const firstLetters = wordsOf(text)
+    .map(word => word.replace(/^([^A-Za-z0-9]*)([A-Za-z0-9])[A-Za-z0-9']*/, "$1$2"))
+    .join(" ");
+
+  body.innerHTML = `
+    <label class="hint-toggle">
+      <input type="checkbox" ${memoryHints ? "checked" : ""} onchange="memoryHints = this.checked; renderPracticeCard()">
+      Show first letters
+    </label>
+
+    ${memoryHints ? `<p class="first-letters">${escapeHTML(firstLetters)}</p>` : ""}
+
+    <textarea id="typeAnswer" class="practice-input" placeholder="Type the passage from memory..."></textarea>
+
+    <div class="practice-buttons">
+      <button type="button" class="tiny-button" onclick="renderPracticeCard()">Clear</button>
+      <button type="button" class="tiny-button tiny-button-memory" onclick="checkTyped()">Check</button>
+    </div>
+
+    <div id="practiceResult"></div>
+  `;
+}
+
+function checkTyped() {
+  const passage = memorizationLog.find(item => item.id === memorySelectedId);
+  const target = wordsOf(practiceText(passage));
+  const typed = wordsOf(document.getElementById("typeAnswer").value);
+
+  // Line up the two word lists to find which passage words you got.
+  const a = target.map(plainWord);
+  const b = typed.map(plainWord);
+  const table = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+    }
+  }
+
+  const got = new Set();
+  const extra = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { got.add(i); i++; j++; }
+    else if (table[i + 1][j] >= table[i][j + 1]) i++;
+    else { extra.push(typed[j]); j++; }
+  }
+  while (j < b.length) extra.push(typed[j++]);
+
+  const score = Math.round((got.size / target.length) * 100);
+  recordPractice(passage, score);
+
+  document.getElementById("practiceResult").innerHTML = `
+    ${scoreLine(score)}
+    <p class="checked-text">
+      ${target.map((word, index) =>
+        `<span class="${got.has(index) ? "word-ok" : "word-miss"}">${escapeHTML(word)}</span>`).join(" ")}
+    </p>
+    ${extra.length ? `<p class="practice-note">Extra or misspelled: ${extra.map(escapeHTML).join(", ")}</p>` : ""}
+  `;
+
+  refreshMemoryStrip();
+}
+
+
+/* ---------- Fill the blanks ---------- */
+
+function renderBlankPractice(passage) {
+  const body = document.getElementById("practiceBody");
+  const words = wordsOf(practiceText(passage));
+
+  // More blanks as your accuracy grows: from 20% up to 70% of the words.
+  if (!blankSpots.length) {
+    const accuracy = (passageAccuracy(passage) ?? 0) / 100;
+    const howMany = Math.max(1, Math.round(words.length * (0.2 + 0.5 * accuracy)));
+    const choices = words.map((word, index) => index).filter(index => plainWord(words[index]));
+
+    blankSpots = choices.sort(() => Math.random() - 0.5).slice(0, howMany).sort((x, y) => x - y);
+  }
+
+  body.innerHTML = `
+    <p class="practice-note">${blankSpots.length} of ${words.length} words are hidden.</p>
+
+    <p class="blank-text">
+      ${words.map((word, index) => blankSpots.includes(index)
+        ? `<input type="text" class="blank" data-index="${index}" aria-label="Missing word"
+             style="width: ${Math.max(3, plainWord(word).length) + 1}ch" autocomplete="off">`
+        : `<span>${escapeHTML(word)}</span>`).join(" ")}
+    </p>
+
+    <div class="practice-buttons">
+      <button type="button" class="tiny-button" onclick="blankSpots = []; renderPracticeCard()">New blanks</button>
+      <button type="button" class="tiny-button tiny-button-memory" onclick="checkBlanks()">Check</button>
+    </div>
+
+    <div id="practiceResult"></div>
+  `;
+}
+
+function checkBlanks() {
+  const passage = memorizationLog.find(item => item.id === memorySelectedId);
+  const words = wordsOf(practiceText(passage));
+  const inputs = [...document.querySelectorAll(".blank")];
+  let right = 0;
+
+  inputs.forEach(input => {
+    const answer = words[Number(input.dataset.index)];
+    const correct = plainWord(input.value) === plainWord(answer);
+
+    if (correct) right++;
+    input.classList.toggle("is-ok", correct);
+    input.classList.toggle("is-miss", !correct);
+    if (!correct) input.title = `Answer: ${answer}`;
+  });
+
+  const score = Math.round((right / inputs.length) * 100);
+  recordPractice(passage, score);
+
+  document.getElementById("practiceResult").innerHTML = `
+    ${scoreLine(score)}
+    ${right < inputs.length ? `<p class="practice-note">Missed words: ${inputs
+      .filter(input => input.classList.contains("is-miss"))
+      .map(input => escapeHTML(words[Number(input.dataset.index)])).join(", ")}</p>` : ""}
+  `;
+
+  refreshMemoryStrip();
+}
+
+
+/* ---------- Put it in order ---------- */
+
+function renderOrderPractice(passage) {
+  const body = document.getElementById("practiceBody");
+
+  // Phrases of 3 or 4 words, shuffled.
+  if (!orderPieces.length) {
+    const words = wordsOf(practiceText(passage));
+    const pieces = [];
+    let index = 0;
+
+    while (index < words.length) {
+      const size = pieces.length % 2 ? 4 : 3;
+      pieces.push({ order: pieces.length, text: words.slice(index, index + size).join(" ") });
+      index += size;
+    }
+
+    orderPieces = pieces.sort(() => Math.random() - 0.5);
+    orderPicked = [];
+  }
+
+  const left = orderPieces.filter(piece => !orderPicked.includes(piece));
+
+  body.innerHTML = `
+    <p class="practice-note">Tap the phrases in the right order. Tap one in your answer to put it back.</p>
+
+    <div class="order-answer">
+      ${orderPicked.map((piece, position) => `
+        <button type="button"
+          class="order-piece ${memoryChecked ? (piece.order === position ? "is-ok" : "is-miss") : ""}"
+          onclick="unpickPiece(${position})">${escapeHTML(piece.text)}</button>
+      `).join("") || `<span class="order-placeholder">Your answer builds here</span>`}
+    </div>
+
+    <div class="order-pool">
+      ${left.map(piece => `
+        <button type="button" class="order-piece" onclick="pickPiece(${piece.order})">${escapeHTML(piece.text)}</button>
+      `).join("")}
+    </div>
+
+    <div class="practice-buttons">
+      <button type="button" class="tiny-button" onclick="orderPieces = []; memoryChecked = false; renderPracticeCard()">Shuffle again</button>
+      <button type="button" class="tiny-button tiny-button-memory" onclick="checkOrder()" ${left.length ? "disabled" : ""}>Check</button>
+    </div>
+
+    <div id="practiceResult"></div>
+  `;
+}
+
+function pickPiece(order) {
+  const piece = orderPieces.find(item => item.order === order);
+  memoryChecked = false;
+  orderPicked.push(piece);
+  renderOrderPractice(memorizationLog.find(item => item.id === memorySelectedId));
+}
+
+function unpickPiece(position) {
+  memoryChecked = false;
+  orderPicked.splice(position, 1);
+  renderOrderPractice(memorizationLog.find(item => item.id === memorySelectedId));
+}
+
+function checkOrder() {
+  const passage = memorizationLog.find(item => item.id === memorySelectedId);
+  const right = orderPicked.filter((piece, position) => piece.order === position).length;
+  const score = Math.round((right / orderPicked.length) * 100);
+
+  memoryChecked = true;
+  recordPractice(passage, score);
+  renderOrderPractice(passage);
+
+  document.getElementById("practiceResult").innerHTML = `
+    ${scoreLine(score)}
+    ${score < 100 ? `<p class="practice-note">Tap the rust phrases to put them back and try again.</p>` : ""}
+  `;
+
+  refreshMemoryStrip();
+}
+
+// Update the accuracy rings without rebuilding the practice area.
+function refreshMemoryStrip() {
+  const strip = document.getElementById("memoryStrip");
+  const passages = memoryPassages();
+
+  strip.querySelectorAll(".memory-tile").forEach((tile, index) => {
+    const accuracy = passageAccuracy(passages[index]);
+    const ring = tile.querySelector(".memory-ring");
+    ring.style.setProperty("--accuracy", accuracy ?? 0);
+    ring.querySelector("span").textContent = accuracy === null ? "–" : `${accuracy}%`;
+  });
+
+  const passage = memorizationLog.find(item => item.id === memorySelectedId);
+  const tries = passage.practiceHistory.length;
+  document.querySelector(".practice-sub").textContent =
+    `${passage.translation} · ${passageAccuracy(passage)}% accuracy over ${tries} ${tries === 1 ? "try" : "tries"}`;
+}
 
