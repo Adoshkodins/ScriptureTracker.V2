@@ -615,6 +615,7 @@ function navigateTo(section) {
 
   if (page === "study") {
     renderReadingPlans();
+        renderRoadmap(); // sized now that the page is showing, so the car is placed right
   }
 
     if (page === "home") {
@@ -1958,7 +1959,28 @@ function renderRoadmap() {
   const carStop = lastFinished ? 1 : 0;
 
   if (roadStops[carStop]) {
-    const spot = pointAt(roadLength * STOP_SPOTS[carStop] - 44);
+        // Back up at least 44 road units, and on small screens keep backing up
+    // until the car is clear of the stop (half the car + the stop + a little gap).
+    const box = svg.getBoundingClientRect();
+    const stopDistance = roadLength * STOP_SPOTS[carStop];
+    const stopPoint = road.getPointAtLength(stopDistance);
+    let carDistance = stopDistance - 44;
+
+    function pixelsApart(distance) {
+      const point = road.getPointAtLength(distance);
+      return Math.hypot(
+        (point.x - stopPoint.x) * box.width / 600,
+        (point.y - stopPoint.y) * box.height / 260
+      );
+    }
+
+    const clearance = window.innerWidth <= 600 ? 32 : 40;
+
+    if (box.width) {
+      while (carDistance > 0 && pixelsApart(carDistance) < clearance) carDistance -= 2;
+    }
+
+    const spot = pointAt(Math.max(carDistance, 0));
 
     html += `
       <span class="roadmap-car" style="left: ${spot.left}%; top: ${spot.top}%" aria-hidden="true">

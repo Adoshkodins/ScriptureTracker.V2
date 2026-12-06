@@ -584,7 +584,7 @@ body::before {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .overview-grid .stat-card:last-child {
+  .overview-grid .stat-card:first-child {
     grid-column: 1 / -1;
   }
 
@@ -3744,4 +3744,91 @@ textarea::placeholder {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 11px;
   color: #7A7564;
+}
+
+/* ==========================================
+   PHONE ONLY
+   Everything in here only applies to screens 600px wide or narrower,
+   so the laptop layout never changes.
+========================================== */
+
+@media (max-width: 600px) {
+
+  /* 1. Banner stars: \FE0E asks for the plain text symbol, not the emoji */
+  .app-header::before,
+  .app-header::after {
+    content: "\2733\FE0E";
+  }
+
+  /* 2. Bookcase: the wood stretches as wide as the shelves when you scroll,
+        and the whole bookcase is drawn smaller */
+  .bookcase-scroll {
+    zoom: 0.62;
+  }
+
+  .bookcase {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  /* 3. Roadmap: taller, with the road centered in the card */
+  .study-row {
+    grid-template-rows: 330px 240px;
+  }
+
+  .roadmap-map {
+    margin: 18px 22px 26px 16px;
+  }
+
+  /* A slightly smaller car, so it fits between stops */
+  .roadmap-car {
+    width: 34px;
+    margin: -24px 0 0 -17px;
+  }
+
+  /* 4. Study bookshelf: a shorter section (it scrolls inside) */
+  .bookshelf-card {
+    padding: 14px 16px;
+  }
+
+  /* 4. More plans: square cards, two to a row */
+  #readingPlansList.study-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #readingPlansList .plan-card.is-compact {
+    aspect-ratio: 1;
+    gap: 4px;
+    padding: 14px 12px 12px 12px;
+    border-radius: 6px 14px 14px 6px;
+  }
+
+  #readingPlansList .plan-card.is-compact .plan-card-name {
+    padding-right: 18px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+
+  #readingPlansList .plan-card.is-compact .plan-card-ribbon {
+    right: 10px;
+    width: 12px;
+    height: 18px;
+  }
+
+  #readingPlansList .plan-card.is-compact .plan-card-meta {
+    font-size: 10px;
+  }
+
+  #readingPlansList .plan-card.is-compact .plan-card-next {
+    margin-top: 4px;
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  /* The "Start something new" card keeps the whole row */
+  #readingPlansList .plan-card-new {
+    grid-column: 1 / -1;
+  }
+
 }
