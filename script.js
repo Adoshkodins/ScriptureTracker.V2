@@ -2638,7 +2638,15 @@ function renderJourneyBookcase() {
           bookHTML(item, place + standing.length + index, true)).join("")}</span>`
       : "";
 
-    const decor = look.decor ? SHELF_DECOR[look.decor] : "";
+        let decor = look.decor ? SHELF_DECOR[look.decor] : "";
+
+    // The very first decoration (top of section 1) opens the bookcase manager.
+    if (shelfIndex === 0 && decor) {
+      decor = decor
+        .replace('class="shelf-decor', 'class="shelf-decor is-manager')
+        .replace('aria-hidden="true"',
+          'role="button" tabindex="0" aria-label="Manage your bookcase" onclick="toggleShelfManager()"');
+    }
 
     shelves.push(`
       <div class="bookcase-shelf">
@@ -2657,11 +2665,6 @@ function renderJourneyBookcase() {
 
   bookcase.style.gridTemplateColumns = `repeat(${sections}, minmax(var(--bookcase-section), 1fr))`;
   bookcase.innerHTML = shelves.join("");
-
-  if (!journeyItems.length) {
-    bookcase.insertAdjacentHTML("beforeend",
-      `<p class="bookcase-empty">Finish a reading plan or a roadmap topic to place your first book here.</p>`);
-  }
 
   document.getElementById("bookcasePopup").hidden = true;
 }
@@ -3157,6 +3160,7 @@ let blankSpots = [];           // which words are blanks right now
 let orderPieces = [];          // the shuffled phrases
 let orderPicked = [];          // phrases tapped into the answer, in order
 let memoryChecked = false;
+let breakEditing = false;      // tapping words to mark your own breaks
 
 // Passages being memorized first (3s, then 2s, then 1s), then memorized ones.
 function memoryPassages() {
@@ -3191,7 +3195,23 @@ function plainWord(word) {
 }
 
 // Long passages are split into parts at the ends of sentences.
+// Each part of a long passage, with its chip label: [{ label, text }]
+// How it splits is saved on the passage: by sentences (the default),
+// by verse numbers in the text, or at breaks you mark yourself.
+function passagePieces(passage) {
+  if (passage.split === "verses") return verseParts(passage);
+  if (passage.split === "mine") return myParts(passage);
+
+  return sentenceParts(passage).map((text, index) => ({ label: `Part ${index + 1}`, text: text }));
+}
+
+// Other code only needs the words of each part.
 function passageParts(passage) {
+  return passagePieces(passage).map(piece => piece.text);
+}
+
+// About 35 words per part, always ending at the end of a sentence.
+function sentenceParts(passage) {
   const words = wordsOf(passage.text);
   if (words.length <= 40) return [];
 
@@ -3210,6 +3230,121 @@ function passageParts(passage) {
 
   if (current) parts.push(current);
   return parts.length > 1 ? parts : [];
+}
+
+// One part per verse, found by the verse numbers in your saved text
+// ("4 Love is patient... 5 It does not..."). A number only counts if it's
+// the next verse, so "the 12 tribes" doesn't start a new part.
+function verseParts(passage) {
+  let expected = Number(passage.startVerse);
+  const parts = [];
+
+  wordsOf(passage.text).forEach(word => {
+    const number = word.match(/^(\d+)(.*)$/);
+
+    if (number && Number(number[1]) === expected) {
+      parts.push({ label: `v${expected}`, words: number[2] ? [number[2]] : [] });
+      expected++;
+    } else if (parts.length) {
+      parts[parts.length - 1].words.push(word);
+    } else {
+      parts.push({ label: `v${expected}`, words: [word] });
+      expected++;
+    }
+  });
+
+  const found = parts
+    .filter(part => part.words.length)
+    .map(part => ({ label: part.label, text: part.words.join(" ") }));
+
+  return found.length > 1 ? found : [];
+}
+
+// Splits at the words you tapped. Each break is a word's position.
+function myParts(passage) {
+  const words = wordsOf(passage.text);
+  const breaks = (passage.breaks || []).filter(spot => spot > 0 && spot < words.length);
+  const starts = [0, ...breaks];
+
+  if (!breaks.length) return [];
+
+  return starts.map((start, index) => ({
+    label: `Part ${index + 1}`,
+    text: words.slice(start, starts[index + 1] ?? words.length).join(" ")
+  }));
+}
+
+// Practice is saved with how the passage was split, so a part's score
+// only counts for that same part.
+function splitKey(passage) {
+  const split = passage.split || "sentences";
+  return split === "mine" ? `mine:${(passage.breaks || []).join(",")}` : split;
+}
+
+// Average score for one part, or null if you haven't practiced it.
+function partAccuracy(passage, partIndex) {
+  const key = splitKey(passage);
+  const scores = (passage.practiceHistory || [])
+    .filter(item => item.part === partIndex && (item.split || "sentences") === key)
+    .map(item => item.score);
+
+  return scores.length
+    ? Math.round(scores.reduce((total, score) => total + score, 0) / scores.length)
+    : null;
+}
+
+function setPassageSplit(passageId, split) {
+  const passage = memorizationLog.find(item => item.id === passageId);
+
+  if (!passage) return;
+
+  passage.split = split;
+  memoryPart = -1;
+
+  // Picking "My own breaks" with none marked yet opens the word picker.
+  breakEditing = split === "mine" && !(passage.breaks || []).length;
+
+  saveJournalData();
+  resetPractice();
+  renderPracticeCard();
+}
+
+function toggleBreakEditor() {
+  breakEditing = !breakEditing;
+  resetPractice();
+  renderPracticeCard();
+}
+
+// Tap a word to start a new part there; tap it again to remove the break.
+function toggleBreak(passageId, wordIndex) {
+  const passage = memorizationLog.find(item => item.id === passageId);
+
+  if (!passage) return;
+
+  const breaks = passage.breaks || [];
+
+  passage.breaks = breaks.includes(wordIndex)
+    ? breaks.filter(spot => spot !== wordIndex)
+    : [...breaks, wordIndex].sort((a, b) => a - b);
+
+  memoryPart = -1;
+  saveJournalData();
+  renderPracticeCard();
+}
+
+function renderBreakEditor(passage) {
+  const breaks = passage.breaks || [];
+
+  document.getElementById("practiceBody").innerHTML = `
+    <p class="practice-sub break-help">Tap the word where a new part should begin. Tap it again to take the break away.</p>
+    <p class="break-words">
+      ${wordsOf(passage.text).map((word, index) => `
+        <button type="button" class="break-word ${breaks.includes(index) ? "is-break" : ""}"
+          ${index === 0 ? "disabled" : ""}
+          onclick="toggleBreak('${passage.id}', ${index})">${escapeHTML(word)}</button>
+      `).join("")}
+    </p>
+  `;
 }
 
 function practiceText(passage) {
@@ -3262,6 +3397,7 @@ function renderMemoryPage() {
 function selectMemoryPassage(passageId) {
   memorySelectedId = passageId;
   memoryPart = -1;
+    breakEditing = false;
   resetPractice();
   renderMemoryPage();
 }
@@ -3291,7 +3427,16 @@ function renderPracticeCard() {
 
   if (!card || !passage) return;
 
-  const parts = passageParts(passage);
+  const pieces = passagePieces(passage);
+  const split = passage.split || "sentences";
+  const hasVerseNumbers = verseParts(passage).length > 1;
+
+  // Short passages don't need parts.
+  const showParts = wordsOf(passage.text).length > 20;
+
+  // Only mark breaks while "My own breaks" is the choice.
+  if (split !== "mine") breakEditing = false;
+
   const accuracy = passageAccuracy(passage);
   const tries = (passage.practiceHistory || []).length;
 
@@ -3310,24 +3455,51 @@ function renderPracticeCard() {
       <span class="practice-flower ${passage.status === "completed" ? "is-memorized" : ""}">❀</span>
     </div>
 
-    ${parts.length ? `
+    ${showParts ? `
       <div class="practice-parts">
         <button type="button" class="part-chip ${memoryPart === -1 ? "is-on" : ""}" onclick="setMemoryPart(-1)">Whole passage</button>
-        ${parts.map((_, index) => `
-          <button type="button" class="part-chip ${memoryPart === index ? "is-on" : ""}" onclick="setMemoryPart(${index})">Part ${index + 1}</button>
-        `).join("")}
+        ${pieces.map((piece, index) => {
+          const partScore = partAccuracy(passage, index);
+          const learned = partScore !== null && partScore >= 90;
+
+          return `
+            <button type="button" class="part-chip ${memoryPart === index ? "is-on" : ""} ${learned ? "is-learned" : ""}"
+              onclick="setMemoryPart(${index})">
+              ${learned ? `<span class="part-flower">❀</span>` : ""}${piece.label}${partScore === null ? "" : ` · ${partScore}%`}
+            </button>
+          `;
+        }).join("")}
+
+        <select class="split-select" aria-label="How to split this passage" onchange="setPassageSplit('${passage.id}', this.value)">
+          <option value="sentences" ${split === "sentences" ? "selected" : ""}>Split by sentences</option>
+          <option value="verses" ${split === "verses" ? "selected" : ""} ${hasVerseNumbers ? "" : "disabled"}>
+            Split by verses${hasVerseNumbers ? "" : " (no verse numbers in text)"}
+          </option>
+          <option value="mine" ${split === "mine" ? "selected" : ""}>My own breaks</option>
+        </select>
+
+        ${split === "mine" ? `
+          <button type="button" class="tiny-button" onclick="toggleBreakEditor()">${breakEditing ? "Done" : "Edit breaks"}</button>
+        ` : ""}
       </div>
     ` : ""}
 
-    <div class="practice-modes" role="tablist">
-      ${modes.map(mode => `
-        <button type="button" role="tab" class="mode-tab ${memoryMode === mode.key ? "is-on" : ""}"
-          aria-selected="${memoryMode === mode.key}" onclick="setMemoryMode('${mode.key}')">${mode.label}</button>
-      `).join("")}
-    </div>
+    ${breakEditing ? "" : `
+      <div class="practice-modes" role="tablist">
+        ${modes.map(mode => `
+          <button type="button" role="tab" class="mode-tab ${memoryMode === mode.key ? "is-on" : ""}"
+            aria-selected="${memoryMode === mode.key}" onclick="setMemoryMode('${mode.key}')">${mode.label}</button>
+        `).join("")}
+      </div>
+    `}
 
     <div class="practice-body" id="practiceBody"></div>
   `;
+
+  if (breakEditing) {
+    renderBreakEditor(passage);
+    return;
+  }
 
   if (memoryMode === "type") renderTypePractice(passage);
   if (memoryMode === "blanks") renderBlankPractice(passage);
@@ -3341,6 +3513,7 @@ function recordPractice(passage, score) {
     date: new Date().toISOString(),
     mode: memoryMode,
     part: memoryPart,
+    split: splitKey(passage),
     score: score
   });
 
@@ -4187,4 +4360,86 @@ function saveStudyRange(studyId) {
   updateReadingStats();
   openReadingPlan(studyId);
   editPlanDetails(studyId);
+}
+/* ==========================================
+   YOUR JOURNEY: MANAGE THE BOOKCASE
+   Tap the first plant on the bookcase to edit or delete what's on it.
+========================================== */
+
+function toggleShelfManager() {
+  const manager = document.getElementById("shelfManager");
+
+  if (!manager) return;
+
+  if (!manager.hidden) {
+    manager.hidden = true;
+    return;
+  }
+
+  document.getElementById("bookcasePopup").hidden = true;
+  renderShelfManager();
+  manager.hidden = false;
+
+  // Open just under the plant, kept inside the bookcase area.
+  const area = document.getElementById("bookcaseArea");
+  const plant = area.querySelector(".is-manager");
+  const areaBox = area.getBoundingClientRect();
+  const plantBox = plant.getBoundingClientRect();
+  const left = Math.min(plantBox.left - areaBox.left, areaBox.width - manager.offsetWidth);
+
+  manager.style.left = `${Math.max(left, 0)}px`;
+  manager.style.top = `${plantBox.bottom - areaBox.top + 8}px`;
+}
+
+function renderShelfManager() {
+  const manager = document.getElementById("shelfManager");
+  const kinds = { plan: "Reading plan", study: "Study", topic: "Roadmap topic" };
+
+  manager.innerHTML = `
+    <div class="shelf-manager-head">
+      <p class="roadmap-popup-title">Your bookcase</p>
+      <button type="button" class="shelf-manager-close" aria-label="Close" onclick="toggleShelfManager()">×</button>
+    </div>
+
+    ${journeyItems.length ? `
+      <div class="shelf-manager-list">
+        ${journeyItems.map(item => `
+          <div class="shelf-manager-row">
+            <div class="shelf-manager-text">
+              <span class="shelf-manager-kind">${kinds[item.type]}</span>
+              <span class="shelf-manager-name">${escapeHTML(item.title)}</span>
+              <span class="shelf-manager-date">Finished ${formatPlanDate(item.finished)}</span>
+            </div>
+            <button type="button" class="tiny-button" onclick="editShelfItem('${item.type}', '${item.id}')">Edit</button>
+            <button type="button" class="tiny-button plan-delete-button" onclick="deleteShelfItem('${item.type}', '${item.id}')">Delete</button>
+          </div>
+        `).join("")}
+      </div>
+    ` : `<p class="bookcase-dates">Nothing on your bookcase yet, finish a roadmap topic or plan!</p>`}
+  `;
+}
+
+// Edit opens the plan or study on the Study page (or the topic in your roadmap),
+// where everything saves as you change it.
+function editShelfItem(type, id) {
+  document.getElementById("shelfManager").hidden = true;
+  navigateTo("study");
+
+  if (type === "topic") {
+    editTopic(id);
+  } else {
+    openReadingPlan(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+// Each delete asks first. The list stays open so you can keep tidying.
+function deleteShelfItem(type, id) {
+  if (type === "topic") deleteTopic(id);
+  if (type === "study") deleteStudy(id);
+  if (type === "plan") deleteReadingPlan(id);
+
+  updateReadingStats();
+  renderJourneyBookcase();
+  renderShelfManager();
 }

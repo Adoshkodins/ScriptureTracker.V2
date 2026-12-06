@@ -2633,24 +2633,28 @@ textarea::placeholder {
   flex-wrap: wrap;
 }
 
-/* Finished studies on the Your Journey bookcase get a small rust seal */
+/* Finished studies on the Your Journey bookcase get a rust leather band
+   with thin gold edges near the top of the spine */
 .shelf-book.is-study::after {
   content: "";
   position: absolute;
-  top: 8px;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
-  border-radius: 50%;
-  background: var(--study-color);
+  top: 10px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #8E8579;
+  box-shadow: 0 -2px 0 -1px #D3D4C2, 0 2px 0 -1px #D3D4C2;
 }
 
+/* A study lying flat has its band near the right end instead */
 .shelf-book.is-flat.is-study::after {
-  top: 50%;
+  top: 0;
+  bottom: 0;
   left: auto;
-  right: 6px;
-  margin: -3.5px 0 0;
+  right: 10px;
+  width: 7px;
+  height: auto;
+  box-shadow: -2px 0 0 -1px #D3D4C2, 2px 0 0 -1px #D3D4C2;
 }
 
 @media (max-width: 600px) {
@@ -3576,4 +3580,168 @@ textarea::placeholder {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 4px;
+}
+
+/* ==========================================
+   MEMORY: PARTS OF A LONG PASSAGE
+========================================== */
+
+/* A part you've learned (90%+ on average) gets a solid edge and a flower */
+.part-chip.is-learned {
+  color: #5C4E48;
+  border-style: solid;
+  border-color: var(--memory-accent);
+}
+
+.part-flower {
+  margin-right: 4px;
+  color: #b8755e;
+}
+
+/* The small "Split by..." menu at the end of the parts row */
+.split-select {
+  padding: 4px 24px 4px 10px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6F6A58;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%236F6A58'/%3E%3C/svg%3E") no-repeat right 9px center;
+  border: 1px solid #CFCAB6;
+  border-radius: 20px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+/* Marking your own breaks: every word is a tiny button */
+.break-help {
+  margin: 16px 0 10px;
+}
+
+.break-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 2px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.break-word {
+  padding: 2px 4px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  color: #3F3A2E;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.break-word:hover:not(:disabled) {
+  background: var(--memory-soft);
+}
+
+.break-word:disabled {
+  cursor: default;
+}
+
+/* A new part starts at this word */
+.break-word.is-break {
+  margin-left: 10px;
+  border-left-color: var(--memory-accent);
+  border-radius: 0 4px 4px 0;
+  background: var(--memory-soft);
+}
+
+/* ==========================================
+   YOUR JOURNEY: MANAGE THE BOOKCASE
+========================================== */
+
+/* The first plant is a button: it leans a little when you point at it */
+.shelf-decor.is-manager {
+  cursor: pointer;
+  transform-origin: bottom center;
+  transition: transform 0.2s ease;
+}
+
+.shelf-decor.is-manager:hover,
+.shelf-decor.is-manager:focus-visible {
+  transform: rotate(-4deg) translateY(-2px);
+  outline: none;
+}
+
+/* The list that opens under the plant */
+.shelf-manager {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  width: 340px;
+  max-width: 100%;
+  padding: 14px 16px;
+  background: #FFFDF6;
+  border: 1px solid #DCD8C8;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(53, 74, 58, 0.18);
+}
+
+.shelf-manager-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shelf-manager-close {
+  padding: 0 4px;
+  font-size: 18px;
+  line-height: 1;
+  color: #7A7564;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.shelf-manager-list {
+  max-height: 300px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.shelf-manager-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid #ECE8DC;
+}
+
+.shelf-manager-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shelf-manager-kind {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9A9480;
+}
+
+.shelf-manager-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  color: #2F3A26;
+}
+
+.shelf-manager-date {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  color: #7A7564;
 }
