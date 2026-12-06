@@ -618,6 +618,9 @@ function navigateTo(section) {
     if (page === "memory") {
     renderMemoryPage();
   }
+    if (page === "stats") {
+    renderStatsPage();
+  }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1528,20 +1531,9 @@ updateMemorizationStats();
 ========================================== */
 
 function updateReadingStats() {
-  // Count how many times you've finished each book, across all plans.
-  const timesRead = {};
-
-  bibleBooks.forEach(book => {
-    timesRead[book.name] = 0;
-  });
-
-  readingPlans.forEach(plan => {
-    plan.completedBooks.forEach(bookName => {
-      if (bookName in timesRead) {
-        timesRead[bookName]++;
-      }
-    });
-  });
+    // How many times you've finished each book: your plans,
+  // plus any counts you've changed on the Stats page.
+  const timesRead = bookReadCounts();
 
   const oldTestament = bibleBooks.filter(book => book.testament === "OT");
   const newTestament = bibleBooks.filter(book => book.testament === "NT");
@@ -3722,3 +3714,181 @@ function upgradePlansToChapters() {
 }
 
 upgradePlansToChapters();
+
+/* ==========================================
+   STATS PAGE
+========================================== */
+
+// Changes you make to a book's count on the Stats page, saved on
+// their own (like "Genesis: +1") so your plans are never altered.
+// They're read fresh each time, because the dashboard counts books
+// as the page loads, before this part of the file has run.
+function loadBookAdjustments() {
+  try {
+    return JSON.parse(localStorage.getItem("scriptureBookAdjustments")) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveBookAdjustments(adjustments) {
+  localStorage.setItem("scriptureBookAdjustments", JSON.stringify(adjustments));
+}
+
+// Times each book was finished in your reading plans.
+function planReadCounts() {
+  const counts = {};
+
+  bibleBooks.forEach(book => {
+    counts[book.name] = 0;
+  });
+
+  readingPlans.forEach(plan => {
+    plan.completedBooks.forEach(bookName => {
+      if (bookName in counts) counts[bookName]++;
+    });
+  });
+
+  return counts;
+}
+
+// Plans plus your own changes. The dashboard uses this too.
+function bookReadCounts() {
+  const counts = planReadCounts();
+  const adjustments = loadBookAdjustments();
+
+  Object.keys(counts).forEach(name => {
+    counts[name] = Math.max(0, counts[name] + (adjustments[name] || 0));
+  });
+
+  return counts;
+}
+
+function setBookReadCount(bookName, value) {
+  const wanted = Math.max(0, Math.round(Number(value) || 0));
+  const fromPlans = planReadCounts()[bookName];
+  const adjustments = loadBookAdjustments();
+
+  adjustments[bookName] = wanted - fromPlans;
+  if (adjustments[bookName] === 0) delete adjustments[bookName];
+
+  saveBookAdjustments(adjustments);
+  updateReadingStats();
+  renderStatsPage();
+}
+
+function totalChaptersRead() {
+  let total = 0;
+
+  readingPlans.forEach(plan => {
+    if (plan.kind === "study") {
+      total += chaptersPassed(plan);
+    } else {
+      total += planChaptersReadCount(plan);
+    }
+  });
+
+  // Books you added by hand count all their chapters.
+  Object.entries(loadBookAdjustments()).forEach(([name, change]) => {
+    total += change * chapterCount(name);
+  });
+
+  return Math.max(0, total);
+}
+
+function averagePracticeScore() {
+  const scores = memorizationLog.flatMap(passage =>
+    (passage.practiceHistory || []).map(item => item.score)
+  );
+
+  return scores.length
+    ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
+    : null;
+}
+
+function renderStatsPage() {
+  const tilesArea = document.getElementById("statsTiles");
+
+  if (!tilesArea) return;
+
+  const counts = bookReadCounts();
+  const wholeBible = Math.min(...bibleBooks.map(book => counts[book.name]));
+  const plansDone = readingPlans.filter(plan => plan.kind !== "study" && plan.status === "completed").length;
+  const studiesDone = readingPlans.filter(plan => plan.kind === "study" && plan.status === "completed").length;
+  const practice = averagePracticeScore();
+
+  const tiles = [
+    { value: totalChaptersRead().toLocaleString(), label: "Chapters read" },
+    { value: wholeBible, label: wholeBible === 1 ? "Time through the Bible" : "Times through the Bible" },
+    { value: plansDone, label: plansDone === 1 ? "Reading plan finished" : "Reading plans finished" },
+    { value: studiesDone, label: studiesDone === 1 ? "Study finished" : "Studies finished" },
+    { value: document.getElementById("memorizedCount")?.textContent || "0", label: "Verses memorized" },
+    { value: practice === null ? "–" : `${practice}%`, label: "Practice accuracy" }
+  ];
+
+  tilesArea.innerHTML = tiles.map(tile => `
+    <div class="stats-tile">
+      <span class="stats-tile-value">${tile.value}</span>
+      <span class="stats-tile-label">${tile.label}</span>
+    </div>
+  `).join("");
+
+  // Top five books by times read.
+  const top = bibleBooks
+    .map(book => ({ name: book.name, count: counts[book.name] }))
+    .filter(book => book.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  document.getElementById("mostReadBooks").innerHTML = top.length
+    ? top.map((book, index) => `
+        <span class="most-read-book">
+          <span class="most-read-rank">${index + 1}</span>
+          ${book.name}
+          <span class="most-read-count">×${book.count}</span>
+        </span>
+      `).join("")
+    : `<p class="stats-hint">Finish a book in a reading plan and it will show up here.</p>`;
+
+  // Bars are measured against the most-read book.
+  const highest = Math.max(1, ...Object.values(counts));
+  const fromPlans = planReadCounts();
+
+  function bars(testament) {
+    return bibleBooks
+      .filter(book => book.testament === testament)
+      .map(book => {
+        const count = counts[book.name];
+        const length = 34 + 66 * (count / highest);
+        const added = count - fromPlans[book.name];
+        const detail = `${book.name}: read ${count} ${count === 1 ? "time" : "times"}` +
+          (added ? ` (${fromPlans[book.name]} from plans, ${added > 0 ? "+" : ""}${added} added by you)` : "");
+
+        return `
+          <div class="book-bar-row">
+            <span class="book-bar ${count ? "" : "is-empty"}" style="width: ${length}%" title="${detail}">
+              <span class="book-bar-name">${book.name}</span>
+            </span>
+            <input type="number" class="book-bar-count" min="0" value="${count}"
+              aria-label="Times ${book.name} has been read"
+              onchange="setBookReadCount('${book.name}', this.value)">
+          </div>
+        `;
+      }).join("");
+  }
+
+  document.getElementById("statsOTBars").innerHTML = bars("OT");
+  document.getElementById("statsNTBars").innerHTML = bars("NT");
+}
+
+// "More info" in a Browse dropdown jumps here and opens that Testament.
+function openStatsAt(testament) {
+  navigateTo("stats");
+
+  const section = document.getElementById(testament === "OT" ? "statsOT" : "statsNT");
+  section.open = true;
+
+  setTimeout(() => {
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 50);
+}

@@ -84,6 +84,7 @@
           <details class="testament-browse">
             <summary class="section-button">View Old Testament</summary>
             <div class="testament-book-list" id="oldTestamentBookList"></div>
+             <button type="button" class="tiny-button testament-more" onclick="openStatsAt('OT')">More info</button>
           </details>
 
         </article>
@@ -114,6 +115,7 @@
           <details class="testament-browse">
             <summary class="section-button">View New Testament</summary>
             <div class="testament-book-list" id="newTestamentBookList"></div>
+                        <button type="button" class="tiny-button testament-more" onclick="openStatsAt('NT')">More info</button>
           </details>
 
         </article>
@@ -531,21 +533,33 @@
     </section> <!-- closes memoryPage -->
 
     <!-- STATS PAGE -->
-    <section class="section-block" id="statsPage" data-page="stats" hidden>
+        <section class="section-block stats-page" id="statsPage" data-page="stats" hidden>
 
-      <div class="section-heading">
-        <div>
-          <p class="section-kicker">BY THE NUMBERS</p>
-          <h2>Stats</h2>
-        </div>
+      <!-- HEADLINE NUMBERS (built by script.js) -->
+      <div class="stats-tiles" id="statsTiles"></div>
+
+      <!-- MOST-READ BOOKS -->
+      <div class="stats-card">
+        <p class="study-label">Most read</p>
+        <div class="most-read" id="mostReadBooks"></div>
       </div>
 
-      <div class="journey-placeholder">
-        <p class="placeholder-title">Your numbers are coming</p>
-        <p class="placeholder-description">
-          Chapters read, most-read books, and plans completed will live here.
-        </p>
-      </div>
+      <!-- TIMES READ, BOOK BY BOOK (closed until you open them) -->
+      <div class="stats-books">
+
+        <details class="stats-card stats-dropdown" id="statsOT">
+          <summary>Old Testament · times read</summary>
+          <p class="stats-hint">Tap a number to fix a count, or to add reading you did before this journal.</p>
+          <div class="book-bars" id="statsOTBars"></div>
+        </details>
+
+        <details class="stats-card stats-dropdown" id="statsNT">
+          <summary>New Testament · times read</summary>
+          <p class="stats-hint">Tap a number to fix a count, or to add reading you did before this journal.</p>
+          <div class="book-bars" id="statsNTBars"></div>
+        </details>
+
+      </div> <!-- closes stats-books -->
 
     </section> <!-- closes statsPage -->
   
