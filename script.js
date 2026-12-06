@@ -233,6 +233,7 @@ function createReadingPlan(name, description, selectedBooks, startDate) {
     startDate: startDate,
     selectedBooks: selectedBooks,
     completedBooks: [],
+    readChapters: {},
     completionDate: null,
     reflections: "",
     status: "active"
@@ -296,19 +297,18 @@ function renderReadingPlans() {
 }
 
 function createPlanCard(plan) {
-   if (plan.kind === "study") return createStudyCard(plan);
-  const totalBooks = plan.selectedBooks.length;
-  const doneBooks = plan.completedBooks.length;
-  const percent = totalBooks ? Math.round((doneBooks / totalBooks) * 100) : 0;
+  if (plan.kind === "study") return createStudyCard(plan);
 
-  // The first unread book, in Bible order.
-  const nextBook = bibleBooks
-    .map(book => book.name)
-    .find(name => plan.selectedBooks.includes(name) && !plan.completedBooks.includes(name));
+  const totalChapters = planChapterTotal(plan);
+  const readCount = planChaptersReadCount(plan);
+  const percent = totalChapters ? Math.round((readCount / totalChapters) * 100) : 0;
+  const next = nextPlanChapter(plan);
 
-  const footer = plan.status === "completed"
+  const footer = plan.status === "completed" || !next
     ? `Finished ${formatPlanDate(plan.completionDate)}`
-    : `Up next: <strong>${nextBook}</strong>`;
+    : `Up next: <strong>${next.book} ${next.chapter}</strong>
+       <button type="button" class="next-check" aria-label="Mark ${next.book} ${next.chapter} read"
+         onclick="event.stopPropagation(); markNextChapterRead('${plan.id}')">✓</button>`;
 
   return `
     <div class="plan-card ${plan.pinned ? "is-pinned" : "is-compact"}"
@@ -320,15 +320,15 @@ function createPlanCard(plan) {
         aria-label="${plan.pinned ? "Unpin" : "Pin to the top"}"
         onclick="event.stopPropagation(); togglePinned('${plan.id}')"></button>
 
-      <span class="plan-card-name">${plan.name}</span>
-      ${plan.pinned ? `<span class="plan-card-description">${plan.description || "Reading plan"}</span>` : ""}
+      <span class="plan-card-name">${escapeHTML(plan.name)}</span>
+      ${plan.pinned ? `<span class="plan-card-description">${escapeHTML(plan.description) || "Reading plan"}</span>` : ""}
 
       <span class="plan-card-track">
         <span class="plan-card-fill" style="width: ${percent}%"></span>
       </span>
 
       <span class="plan-card-meta">
-        <span>${doneBooks} of ${totalBooks} books</span>
+        <span>${readCount.toLocaleString()} of ${totalChapters.toLocaleString()} chapters</span>
         <span>${percent}%</span>
       </span>
 
@@ -368,31 +368,16 @@ function toggleCompletedBook(planId, bookName) {
 
   if (!plan) return;
 
-  if (plan.completedBooks.includes(bookName)) {
-    plan.completedBooks = plan.completedBooks.filter(
-      name => name !== bookName
-    );
-  } else {
-    plan.completedBooks.push(bookName);
-  }
+  const total = chapterCount(bookName);
+  const allRead = chaptersRead(plan, bookName).length === total;
 
-  const allBooksCompleted =
-    plan.completedBooks.length === plan.selectedBooks.length;
+  plan.readChapters[bookName] = allRead
+    ? []
+    : Array.from({ length: total }, (_, index) => index + 1);
 
-    if (allBooksCompleted) {
-    plan.completionDate = new Date().toLocaleDateString("en-CA");
-    plan.completedAt = new Date().toISOString();
-    plan.status = "completed";
-  } else {
-    plan.completionDate = null;
-    plan.completedAt = null;
-    plan.status = "active";
-  }
-
-  saveJournalData();
-  openReadingPlan(planId);
-  updateReadingStats();
+  finishPlanChange(plan, true);
 }
+
 /* ==========================================
    OPEN A READING PLAN
 ========================================== */
@@ -401,14 +386,17 @@ function openReadingPlan(planId) {
   const plan = readingPlans.find(item => item.id === planId);
 
   if (!plan) return;
-    if (plan.kind === "study") return openStudy(plan);
+  if (plan.kind === "study") return openStudy(plan);
 
-    const planDetail = document.getElementById("planDetail");
+  const planDetail = document.getElementById("planDetail");
 
   // Show just this plan.
   document.getElementById("studyOverview").hidden = true;
   planDetail.hidden = false;
-  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  const books = planBooksInOrder(plan);
+  const totalChapters = planChapterTotal(plan);
+  const readCount = planChaptersReadCount(plan);
 
   planDetail.innerHTML = `
     <div class="journey-card">
@@ -425,32 +413,47 @@ function openReadingPlan(planId) {
       </div>
 
       <div class="journey-intro">
-        <h3>${plan.name}</h3>
-       <p>${plan.description || "Personal reading plan"}</p>
-        <p>Started: ${plan.startDate}</p>
-       <p>Status: ${plan.status === "completed" ? "Completed" : "Active"}</p>
-       ${plan.completionDate
-      ? `<p>Completed: ${plan.completionDate}</p>`
-     : ""}
-     <p>${plan.completedBooks.length} of ${plan.selectedBooks.length} books completed</p>
-    </div>
+        <h3>${escapeHTML(plan.name)}</h3>
+        <p>${escapeHTML(plan.description) || "Personal reading plan"}</p>
+        <p>Started: ${formatPlanDate(plan.startDate)}</p>
+        ${plan.completionDate ? `<p>Completed: ${formatPlanDate(plan.completionDate)}</p>` : ""}
+        <p>${readCount} of ${totalChapters} chapters read · ${plan.completedBooks.length} of ${books.length} books</p>
+      </div>
 
-      <div class="plan-detail-books">
-        ${plan.selectedBooks.map(bookName => {
-          const isCompleted = plan.completedBooks.includes(bookName);
+      <div class="plan-chapter-books">
+        ${books.map(bookName => {
+          const total = chapterCount(bookName);
+          const read = chaptersRead(plan, bookName);
+          const isOpen = openPlanBook === bookName;
 
           return `
-            <label class="plan-book-option">
-              <input
-                type="checkbox"
-                ${isCompleted ? "checked" : ""}
-                onchange="toggleCompletedBook('${plan.id}', '${bookName}')"
-              >
-              <span>${bookName}</span>
-            </label>
+            <div class="chapter-book ${read.length === total ? "is-done" : ""} ${isOpen ? "is-open" : ""}">
+              <div class="chapter-book-row">
+                <button type="button" class="chapter-book-check"
+                  aria-label="${read.length === total ? "Unmark" : "Mark"} all of ${bookName}"
+                  onclick="toggleCompletedBook('${plan.id}', '${bookName}')">✓</button>
+
+                <button type="button" class="chapter-book-name" onclick="toggleOpenPlanBook('${plan.id}', '${bookName}')">
+                  <span>${bookName}</span>
+                  <span class="chapter-book-count">${read.length}/${total} ${isOpen ? "▴" : "▾"}</span>
+                </button>
+              </div>
+
+              ${isOpen ? `
+                <div class="chapter-chips">
+                  ${Array.from({ length: total }, (_, index) => index + 1).map(chapter => `
+                    <button type="button"
+                      class="chapter-chip ${read.includes(chapter) ? "is-read" : ""}"
+                      aria-label="${bookName} ${chapter}"
+                      onclick="toggleChapter('${plan.id}', '${bookName}', ${chapter})">${chapter}</button>
+                  `).join("")}
+                </div>
+              ` : ""}
+            </div>
           `;
         }).join("")}
       </div>
+
       <div class="plan-reflections">
         <h3>Reflections</h3>
         <p>Record your thoughts, observations, and reflections from this reading plan.</p>
@@ -464,11 +467,9 @@ function openReadingPlan(planId) {
     </div>
   `;
 
-  const reflectionsField = document.getElementById("planReflections");
-  if (reflectionsField) {
-    reflectionsField.value = plan.reflections || "";
-  }
+  document.getElementById("planReflections").value = plan.reflections || "";
 }
+
 function savePlanReflections(planId, text) {
   const plan = readingPlans.find(item => item.id === planId);
   if (!plan) return;
@@ -1566,6 +1567,18 @@ function updateReadingStats() {
       `${booksThisRound} of ${books.length} books`;
     document.getElementById(`${prefix}Percentage`).textContent = `${percent}%`;
     document.getElementById(`${prefix}Progress`).style.width = `${percent}%`;
+        // The Browse dropdown lists only the books counted in that %.
+    const list = document.getElementById(`${prefix}BookList`);
+
+    if (list) {
+      const readNames = books
+        .filter(book => timesRead[book.name] > completed)
+        .map(book => book.name);
+
+      list.innerHTML = readNames.length
+        ? readNames.map(name => `<span class="testament-book">${name}</span>`).join("")
+        : `<p class="testament-empty">No books finished yet this time through.</p>`;
+    }
   }
 
   showTestament(oldTestament, "oldTestament");
@@ -2915,6 +2928,10 @@ function createStudyCard(study) {
       ? `You're at <strong>${placeText(study.place)}</strong>`
       : `Begins at <strong>${placeText(study.start)}</strong>`;
 
+        const check = study.status === "completed" ? "" : `
+    <button type="button" class="next-check" aria-label="Mark this chapter read"
+      onclick="event.stopPropagation(); markStudyNextRead('${study.id}')">✓</button>`;
+
   return `
     <div class="plan-card is-study ${study.pinned ? "is-pinned" : "is-compact"}"
       role="button" tabindex="0"
@@ -2937,7 +2954,7 @@ function createStudyCard(study) {
         <span>${percent}%</span>
       </span>
 
-      <span class="plan-card-next">${footer}</span>
+        <span class="plan-card-next">${footer}${check}</span>
     </div>
   `;
 }
@@ -3559,3 +3576,149 @@ function refreshMemoryStrip() {
     `${passage.translation} · ${passageAccuracy(passage)}% accuracy over ${tries} ${tries === 1 ? "try" : "tries"}`;
 }
 
+/* ==========================================
+   READING PLANS: CHAPTER TRACKING
+========================================== */
+
+let openPlanBook = null;   // which book's chapters are showing
+
+function chapterCount(bookName) {
+  return bibleBooks.find(book => book.name === bookName)?.chapters || 0;
+}
+
+// The plan's books in Bible order.
+function planBooksInOrder(plan) {
+  return bibleBooks.map(book => book.name).filter(name => plan.selectedBooks.includes(name));
+}
+
+function chaptersRead(plan, bookName) {
+  return plan.readChapters?.[bookName] || [];
+}
+
+function planChapterTotal(plan) {
+  return plan.selectedBooks.reduce((total, name) => total + chapterCount(name), 0);
+}
+
+function planChaptersReadCount(plan) {
+  return plan.selectedBooks.reduce((total, name) => total + chaptersRead(plan, name).length, 0);
+}
+
+// The first unread chapter, in Bible order.
+function nextPlanChapter(plan) {
+  for (const bookName of planBooksInOrder(plan)) {
+    const read = chaptersRead(plan, bookName);
+
+    for (let chapter = 1; chapter <= chapterCount(bookName); chapter++) {
+      if (!read.includes(chapter)) return { book: bookName, chapter: chapter };
+    }
+  }
+
+  return null;
+}
+
+// After any change: a book is "completed" once every chapter is read,
+// and the plan is finished once every book is.
+function finishPlanChange(plan, reopen) {
+  plan.completedBooks = plan.selectedBooks.filter(name =>
+    chaptersRead(plan, name).length === chapterCount(name)
+  );
+
+  const allDone = plan.completedBooks.length === plan.selectedBooks.length;
+
+  if (allDone && plan.status !== "completed") {
+    plan.completionDate = new Date().toLocaleDateString("en-CA");
+    plan.completedAt = new Date().toISOString();
+    plan.status = "completed";
+  } else if (!allDone) {
+    plan.completionDate = null;
+    plan.completedAt = null;
+    plan.status = "active";
+  }
+
+  saveJournalData();
+  updateReadingStats();
+
+  if (reopen) {
+    openReadingPlan(plan.id);
+  } else {
+    renderReadingPlans();
+  }
+
+  if (plan.status === "completed" && allDone) {
+    setTimeout(() => alert(`"${plan.name}" is finished! It's on your bookcase on the Home page.`), 50);
+  }
+}
+
+function toggleChapter(planId, bookName, chapter) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (!plan) return;
+
+  const read = chaptersRead(plan, bookName);
+
+  plan.readChapters[bookName] = read.includes(chapter)
+    ? read.filter(item => item !== chapter)
+    : [...read, chapter].sort((a, b) => a - b);
+
+  finishPlanChange(plan, true);
+}
+
+function toggleOpenPlanBook(planId, bookName) {
+  openPlanBook = openPlanBook === bookName ? null : bookName;
+  openReadingPlan(planId);
+}
+
+// The ✓ on a card's "Up next": marks that chapter read without opening the plan.
+function markNextChapterRead(planId) {
+  const plan = readingPlans.find(item => item.id === planId);
+  const next = plan && nextPlanChapter(plan);
+
+  if (!next) return;
+
+  plan.readChapters[next.book] = [...chaptersRead(plan, next.book), next.chapter].sort((a, b) => a - b);
+  finishPlanChange(plan, false);
+}
+
+// The ✓ on a study card's pill: moves your place to the next chapter.
+function markStudyNextRead(studyId) {
+  const study = readingPlans.find(item => item.id === studyId);
+
+  if (!study) return;
+
+  const here = study.place || study.start;
+  const index = study.chapters.indexOf(`${here.book} ${here.chapter}`);
+  const next = study.chapters[index + 1];
+
+  if (!next) {
+    finishStudy(studyId);
+    return;
+  }
+
+  setStudyPlace(study, {
+    book: next.replace(/ \d+$/, ""),
+    chapter: Number(next.match(/\d+$/)[0]),
+    verse: 1
+  });
+}
+
+// One time: plans made before chapter tracking get their checked
+// books filled in as fully read, so no progress is lost.
+function upgradePlansToChapters() {
+  let changed = false;
+
+  readingPlans.forEach(plan => {
+    if (plan.kind === "study" || plan.readChapters) return;
+
+    plan.readChapters = {};
+
+    plan.completedBooks.forEach(name => {
+      plan.readChapters[name] = Array.from({ length: chapterCount(name) }, (_, index) => index + 1);
+    });
+
+    changed = true;
+  });
+
+  if (changed) saveJournalData();
+}
+
+upgradePlansToChapters();

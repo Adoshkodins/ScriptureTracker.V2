@@ -3147,3 +3147,171 @@ textarea::placeholder {
   box-shadow: none;
 }
 
+/* ==========================================
+   READING PLANS: CHAPTERS AND THE ✓
+========================================== */
+
+/* The small ✓ on a card's "Up next" pill */
+.next-check {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--plan-color);
+  background: #FBFAF5;
+  border: 1.5px solid var(--plan-color);
+  border-radius: 50%;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.next-check:hover {
+  color: #FBFAF5;
+  background: var(--plan-color);
+}
+
+/* Books in an open plan, each opening to its chapters */
+.plan-chapter-books {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 20px;
+}
+
+.chapter-book {
+  background: #FBFAF5;
+  border: 1px solid #DCD8C8;
+  border-radius: 12px;
+}
+
+.chapter-book-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+
+.chapter-book-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 12px;
+  color: transparent;
+  background: #FFFDF6;
+  border: 1.5px solid #CFCAB6;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.chapter-book.is-done .chapter-book-check {
+  color: #FBFAF5;
+  background: var(--forest);
+  border-color: var(--forest);
+}
+
+.chapter-book-name {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  color: #2F3A26;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.chapter-book.is-done .chapter-book-name span:first-child {
+  color: #7A7564;
+}
+
+.chapter-book-count {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  color: #7A7564;
+}
+
+.chapter-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 6px;
+  padding: 4px 12px 12px 44px;
+}
+
+.chapter-chip {
+  height: 34px;
+  padding: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  color: #4A4636;
+  background: #FFFDF6;
+  border: 1px solid #D5D0BC;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.chapter-chip.is-read {
+  color: #FBFAF5;
+  background: var(--forest);
+  border-color: var(--forest);
+}
+
+@media (max-width: 600px) {
+  .chapter-chips {
+    padding-left: 12px;
+  }
+}
+
+/* ==========================================
+   READING PROGRESS: BROWSE DROPDOWNS
+========================================== */
+
+.testament-browse summary {
+  display: block;
+  list-style: none;
+  text-align: center;
+  cursor: pointer;
+}
+
+.testament-browse summary::-webkit-details-marker {
+  display: none;
+}
+
+.testament-browse summary::after {
+  content: "  ▾";
+}
+
+.testament-browse[open] summary::after {
+  content: "  ▴";
+}
+
+.testament-book-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.testament-book {
+  padding: 4px 10px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  color: #FBFAF5;
+  background: var(--forest);
+  border-radius: 20px;
+}
+
+.testament-empty {
+  margin: 0;
+  font-size: 12px;
+  color: #6F6A58;
+}
