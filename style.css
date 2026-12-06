@@ -2633,11 +2633,6 @@ textarea::placeholder {
   flex-wrap: wrap;
 }
 
-.study-delete {
-  margin-top: 16px;
-  color: #8E5442;
-}
-
 /* Finished studies on the Your Journey bookcase get a small rust seal */
 .shelf-book.is-study::after {
   content: "";
@@ -3314,4 +3309,207 @@ textarea::placeholder {
   margin: 0;
   font-size: 12px;
   color: #6F6A58;
+}
+
+/* ==========================================
+   STATS PAGE
+========================================== */
+
+/* Headline numbers */
+.stats-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.stats-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  background: #FBFAF5;
+  border: 1px solid #DCD8C8;
+  border-radius: 16px;
+}
+
+.stats-tile-value {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 32px;
+  line-height: 1;
+  color: #2F3A26;
+}
+
+.stats-tile-label {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  color: #7A7564;
+}
+
+/* Cards that hold the lists and bars */
+.stats-card {
+  margin-top: 16px;
+  padding: 18px 20px;
+  background: #FBFAF5;
+  border: 1px solid #DCD8C8;
+  border-radius: 18px;
+  scroll-margin-top: 20px;
+}
+
+.stats-hint {
+  margin: 4px 0 12px;
+  font-size: 12px;
+  color: #7A7564;
+}
+
+/* Most-read books */
+.most-read {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* The "finish a book" message stretches across all three spots */
+.most-read .stats-hint {
+  grid-column: 1 / -1;
+}
+
+.most-read-book {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+  color: #2F3A26;
+  background: #F1EFE5;
+  border-radius: 20px;
+}
+
+.most-read-rank {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #FBFAF5;
+  background: var(--forest);
+  border-radius: 50%;
+}
+
+.most-read-count {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  color: #7A7564;
+}
+
+/* Old and New Testament side by side on wider screens */
+.stats-books {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 16px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .stats-books {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Each Testament opens like a dropdown */
+.stats-dropdown summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7A7564;
+  list-style: none;
+  cursor: pointer;
+}
+
+.stats-dropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.stats-dropdown summary::after {
+  content: "▾";
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.stats-dropdown[open] summary::after {
+  content: "▴";
+}
+
+.stats-dropdown .stats-hint {
+  margin-top: 10px;
+}
+
+/* Sideways bars: name inside the bar, count just past its end */
+.book-bars {
+  display: grid;
+  gap: 4px;
+}
+
+.book-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.book-bar {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: calc(100% - 60px);
+  height: 22px;
+  padding: 0 10px;
+  background: #A0A387;
+  border-radius: 0 4px 4px 0;
+  transition: width 0.4s ease;
+}
+
+.book-bar.is-empty {
+  background: #ECE8DC;
+}
+
+.book-bar-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+  color: #2F3A26;
+}
+
+.book-bar-count {
+  width: 48px;
+  padding: 2px 4px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  text-align: center;
+  color: #2F3A26;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.book-bar-count:hover,
+.book-bar-count:focus {
+  background: #FFFDF6;
+  border-color: var(--scripture-field-border);
+  outline: none;
+}
+
+/* "More info" inside the Browse dropdowns */
+.testament-more {
+  display: block;
+  margin: 10px auto 0;
 }

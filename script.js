@@ -182,11 +182,6 @@ function saveJournalData() {
    NAVIGATION
 ========================================== */
 
-
-function navigateTo(section) {
-  console.log("Navigation requested:", section);
-}
-
 let activeQuickAction = null;
 
 function openQuickAction(action) {
@@ -2965,9 +2960,16 @@ function openStudy(study) {
   planDetail.innerHTML = `
     <div class="journey-card is-study-detail">
 
-      <button type="button" class="section-button" onclick="renderReadingPlans()">
-        Back
-      </button>
+            <div class="plan-detail-top">
+        <button type="button" class="tiny-button plan-delete-button"
+          onclick="deleteStudy('${study.id}')">
+          Delete
+        </button>
+
+        <button type="button" class="section-button" onclick="renderReadingPlans()">
+          Back
+        </button>
+      </div>
 
       <div class="journey-intro">
         <h3>${escapeHTML(study.name)}</h3>
@@ -3003,9 +3005,7 @@ function openStudy(study) {
           oninput="savePlanReflections('${study.id}', this.value)"></textarea>
       </div>
 
-      <button type="button" class="tiny-button study-delete" onclick="deleteStudy('${study.id}')">
-        Delete study
-      </button>
+      
     </div>
   `;
 
@@ -3838,7 +3838,7 @@ function renderStatsPage() {
     .map(book => ({ name: book.name, count: counts[book.name] }))
     .filter(book => book.count > 0)
     .sort((a, b) => b.count - a.count)
-    .slice(0, 5);
+    .slice(0, 3);
 
   document.getElementById("mostReadBooks").innerHTML = top.length
     ? top.map((book, index) => `
