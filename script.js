@@ -402,6 +402,11 @@ function openReadingPlan(planId) {
           Delete
         </button>
 
+                <button type="button" class="tiny-button plan-edit-button"
+          onclick="editPlanDetails('${plan.id}')">
+          Edit
+        </button>
+
         <button type="button" class="section-button" onclick="renderReadingPlans()">
           Back to Reading Plans
         </button>
@@ -2966,6 +2971,11 @@ function openStudy(study) {
           Delete
         </button>
 
+                <button type="button" class="tiny-button plan-edit-button"
+          onclick="editPlanDetails('${study.id}')">
+          Edit
+        </button>
+
         <button type="button" class="section-button" onclick="renderReadingPlans()">
           Back
         </button>
@@ -3891,4 +3901,52 @@ function openStatsAt(testament) {
   setTimeout(() => {
     section.scrollIntoView({ behavior: "smooth", block: "start" });
   }, 50);
+}
+
+/* ==========================================
+   STUDY: EDIT A PLAN'S OR STUDY'S NAME AND NOTES
+========================================== */
+
+// Swaps the title and description at the top of an open plan
+// for a small form. Everything else on the page stays put.
+function editPlanDetails(planId) {
+  const plan = readingPlans.find(item => item.id === planId);
+  const intro = document.querySelector("#planDetail .journey-intro");
+
+  if (!plan || !intro) return;
+
+  intro.innerHTML = `
+    <form class="study-form" onsubmit="savePlanDetails(event, '${plan.id}')">
+      <label for="editPlanName">Name</label>
+      <input type="text" id="editPlanName" required>
+
+      <label for="editPlanDescription">${plan.kind === "study" ? "Notes" : "Description"}</label>
+      <textarea id="editPlanDescription"></textarea>
+
+      <div class="study-form-buttons">
+        <button type="button" class="tiny-button" onclick="openReadingPlan('${plan.id}')">Cancel</button>
+        <button type="submit" class="tiny-button tiny-button-solid">Save</button>
+      </div>
+    </form>
+  `;
+
+  // Filled in with .value so any quotes or symbols in your text stay safe.
+  document.getElementById("editPlanName").value = plan.name;
+  document.getElementById("editPlanDescription").value = plan.description || "";
+  document.getElementById("editPlanName").focus();
+}
+
+function savePlanDetails(event, planId) {
+  event.preventDefault();
+
+  const plan = readingPlans.find(item => item.id === planId);
+  const name = document.getElementById("editPlanName").value.trim();
+
+  if (!plan || !name) return;
+
+  plan.name = name;
+  plan.description = document.getElementById("editPlanDescription").value.trim();
+
+  saveJournalData();
+  openReadingPlan(planId);
 }

@@ -3513,3 +3513,8 @@ textarea::placeholder {
   display: block;
   margin: 10px auto 0;
 }
+
+/* The small Edit button beside Delete on an open plan or study */
+.plan-edit-button {
+  flex: none;
+}
