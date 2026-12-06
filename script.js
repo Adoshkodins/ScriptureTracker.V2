@@ -413,8 +413,12 @@ function openReadingPlan(planId) {
       </div>
 
       <div class="journey-intro">
-        <h3>${escapeHTML(plan.name)}</h3>
-        <p>${escapeHTML(plan.description) || "Personal reading plan"}</p>
+                <input type="text" class="plan-title-input" id="planTitleInput" aria-label="Name"
+          oninput="savePlanText('${plan.id}', 'name', this.value)"
+          onblur="restorePlanName('${plan.id}', this)">
+        <textarea class="plan-notes-input" id="planNotesInput" rows="1" aria-label="Description"
+          placeholder="Add a description"
+          oninput="savePlanText('${plan.id}', 'description', this.value)"></textarea>
         <p>Started: ${formatPlanDate(plan.startDate)}</p>
         ${plan.completionDate ? `<p>Completed: ${formatPlanDate(plan.completionDate)}</p>` : ""}
         <p>${readCount} of ${totalChapters} chapters read · ${plan.completedBooks.length} of ${books.length} books</p>
@@ -468,6 +472,7 @@ function openReadingPlan(planId) {
   `;
 
   document.getElementById("planReflections").value = plan.reflections || "";
+    fillPlanText(plan);
 }
 
 function savePlanReflections(planId, text) {
@@ -2982,9 +2987,13 @@ function openStudy(study) {
       </div>
 
       <div class="journey-intro">
-        <h3>${escapeHTML(study.name)}</h3>
+                <input type="text" class="plan-title-input" id="planTitleInput" aria-label="Name"
+          oninput="savePlanText('${study.id}', 'name', this.value)"
+          onblur="restorePlanName('${study.id}', this)">
         <p>${studyRange(study)}</p>
-        ${study.description ? `<p>${escapeHTML(study.description)}</p>` : ""}
+                <textarea class="plan-notes-input" id="planNotesInput" rows="1" aria-label="Notes"
+          placeholder="Add notes"
+          oninput="savePlanText('${study.id}', 'description', this.value)"></textarea>
         <p>Started: ${formatPlanDate(study.startDate)}</p>
         ${study.completionDate ? `<p>Completed: ${formatPlanDate(study.completionDate)}</p>` : ""}
         <p>${chaptersPassed(study)} of ${study.chapters.length} chapters behind you</p>
@@ -3021,6 +3030,7 @@ function openStudy(study) {
 
   fillPlaceChapters(study.id, here.chapter);
   document.getElementById("planReflections").value = study.reflections || "";
+    fillPlanText(study);
 }
 
 // The chapter menu only lists chapters of this book that are in the study.
@@ -3949,4 +3959,232 @@ function savePlanDetails(event, planId) {
 
   saveJournalData();
   openReadingPlan(planId);
+}
+
+/* ==========================================
+   STUDY: EDIT A PLAN OR STUDY
+   Everything saves as you go. No Save button needed.
+========================================== */
+
+// Puts the name and description into their boxes on an open plan.
+// Filled in with .value so any quotes or symbols in your text stay safe.
+function fillPlanText(plan) {
+  document.getElementById("planTitleInput").value = plan.name;
+
+  const notes = document.getElementById("planNotesInput");
+  notes.value = plan.description || "";
+  growTextBox(notes);
+}
+
+// Makes a text box exactly as tall as what's written in it.
+function growTextBox(box) {
+  box.style.height = "auto";
+  box.style.height = `${box.scrollHeight}px`;
+}
+
+// Saves the name or description with every letter you type.
+function savePlanText(planId, field, text) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (!plan) return;
+
+  if (field === "name") {
+    if (!text.trim()) return; // never save a blank name
+    plan.name = text.trim();
+  } else {
+    plan.description = text.trim();
+    growTextBox(document.getElementById("planNotesInput"));
+  }
+
+  saveJournalData();
+}
+
+// If you clear the name and tap away, the saved name comes back.
+function restorePlanName(planId, input) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (plan && !input.value.trim()) input.value = plan.name;
+}
+
+// The plan's books while the Edit panel is open.
+let editingPlanBooks = [];
+
+// Edit opens a small panel: books for a plan, Begin at / End at for a study.
+// Tapping it again (it says "Done" while open) closes it.
+function editPlanDetails(planId) {
+  const plan = readingPlans.find(item => item.id === planId);
+  const intro = document.querySelector("#planDetail .journey-intro");
+  const button = document.querySelector("#planDetail .plan-edit-button");
+
+  if (!plan || !intro) return;
+
+  const openPanel = document.getElementById("planEditPanel");
+
+  if (openPanel) {
+    openPanel.remove();
+    button.textContent = "Edit";
+    return;
+  }
+
+  button.textContent = "Done";
+
+  const panel = document.createElement("div");
+  panel.className = "study-form plan-edit-panel";
+  panel.id = "planEditPanel";
+
+  if (plan.kind === "study") {
+    panel.innerHTML = `
+      <p class="study-form-label">Begin at</p>
+      <div class="study-range-row">
+        <select id="editStartBook" aria-label="Starting book"></select>
+        <select id="editStartChapter" aria-label="Starting chapter" onchange="saveStudyRange('${plan.id}')"></select>
+        <input type="number" id="editStartVerse" aria-label="Starting verse" min="1" onchange="saveStudyRange('${plan.id}')">
+      </div>
+
+      <p class="study-form-label">End at</p>
+      <div class="study-range-row">
+        <select id="editEndBook" aria-label="Ending book"></select>
+        <select id="editEndChapter" aria-label="Ending chapter" onchange="saveStudyRange('${plan.id}')"></select>
+        <input type="number" id="editEndVerse" aria-label="Ending verse" min="1" onchange="saveStudyRange('${plan.id}')">
+      </div>
+
+      <p class="stats-hint" id="editRangeHint" hidden>The end needs to come after the beginning.</p>
+    `;
+
+    intro.appendChild(panel);
+    fillEditRange("Start", plan.start);
+    fillEditRange("End", plan.end);
+  } else {
+    panel.innerHTML = `
+      <p class="study-form-label">Books</p>
+      <select id="editPlanBookAdd" aria-label="Add a book" onchange="addEditingBook('${plan.id}', this.value)"></select>
+      <div class="plan-edit-books" id="editPlanBooks"></div>
+    `;
+
+    intro.appendChild(panel);
+    renderEditingBooks(plan);
+  }
+}
+
+// Fills one Begin at / End at row. Changing its book refills its chapters,
+// then picking a chapter saves.
+function fillEditRange(which, spot) {
+  const bookMenu = document.getElementById(`edit${which}Book`);
+  const chapterMenu = document.getElementById(`edit${which}Chapter`);
+
+  bookMenu.innerHTML = bibleBooks
+    .map(book => `<option value="${book.name}">${book.name}</option>`)
+    .join("");
+
+  bookMenu.value = spot.book;
+  fillChapterMenu(bookMenu, chapterMenu);
+  chapterMenu.value = spot.chapter;
+  document.getElementById(`edit${which}Verse`).value = spot.verse;
+
+  bookMenu.onchange = () => fillChapterMenu(bookMenu, chapterMenu);
+}
+
+function readEditSpot(which) {
+  return {
+    book: document.getElementById(`edit${which}Book`).value,
+    chapter: Number(document.getElementById(`edit${which}Chapter`).value),
+    verse: Number(document.getElementById(`edit${which}Verse`).value)
+  };
+}
+
+// The plan's books as tags with ×, plus a menu of the books not in it yet.
+function renderEditingBooks(plan) {
+  editingPlanBooks = [...plan.selectedBooks];
+
+  document.getElementById("editPlanBooks").innerHTML = bibleBooks
+    .filter(book => editingPlanBooks.includes(book.name))
+    .map(book => `
+      <span class="plan-book-tag">
+        ${book.name}
+        <button type="button" aria-label="Remove ${book.name}" onclick="removeEditingBook('${plan.id}', '${book.name}')">×</button>
+      </span>
+    `).join("");
+
+  document.getElementById("editPlanBookAdd").innerHTML = `<option value="">+ Add a book</option>` + bibleBooks
+    .filter(book => !editingPlanBooks.includes(book.name))
+    .map(book => `<option value="${book.name}">${book.name}</option>`)
+    .join("");
+}
+
+function addEditingBook(planId, bookName) {
+  if (!bookName) return;
+
+  savePlanBooks(planId, [...editingPlanBooks, bookName]);
+}
+
+function removeEditingBook(planId, bookName) {
+  const books = editingPlanBooks.filter(name => name !== bookName);
+
+  if (books.length === 0) {
+    alert("A plan needs at least one book.");
+    return;
+  }
+
+  savePlanBooks(planId, books);
+}
+
+// Saves the new book list right away, then reopens the plan with the panel still open.
+// Chapters you've checked off stay saved, even for a book you remove,
+// so adding that book back brings your progress back too.
+function savePlanBooks(planId, books) {
+  const plan = readingPlans.find(item => item.id === planId);
+
+  if (!plan) return;
+
+  plan.selectedBooks = bibleBooks
+    .map(book => book.name)
+    .filter(bookName => books.includes(bookName));
+
+  // Recounts finished books, and finishes or reopens the plan if needed.
+  finishPlanChange(plan, true);
+  editPlanDetails(planId);
+}
+
+// Saves a study's new Begin at / End at as soon as the range makes sense.
+function saveStudyRange(studyId) {
+  const study = readingPlans.find(item => item.id === studyId);
+  const start = readEditSpot("Start");
+  const end = readEditSpot("End");
+  const hint = document.getElementById("editRangeHint");
+
+  if (!study) return;
+
+  // Still picking a chapter or verse? Wait until both rows are filled in.
+  if (!start.chapter || !end.chapter || !start.verse || !end.verse) return;
+
+  hint.hidden = isAtOrAfter(end, start);
+  if (!hint.hidden) return;
+
+  // Where you were: the old end if you'd finished, otherwise your saved place.
+  let place = study.status === "completed" ? study.end : study.place;
+
+  study.start = start;
+  study.end = end;
+  study.chapters = chaptersBetween(start, end);
+
+  // Your place moved before the new beginning? You haven't started yet.
+  if (place && !isAtOrAfter(place, start)) place = null;
+
+  // At or past the new end? Then it's finished. Otherwise, it's still going.
+  if (place && isAtOrAfter(place, end)) {
+    study.place = { ...end };
+    study.status = "completed";
+    study.completionDate = study.completionDate || new Date().toLocaleDateString("en-CA");
+    study.completedAt = study.completedAt || new Date().toISOString();
+  } else {
+    study.place = place;
+    study.status = "active";
+    study.completionDate = null;
+    study.completedAt = null;
+  }
+
+  saveJournalData();
+  updateReadingStats();
+  openReadingPlan(studyId);
+  editPlanDetails(studyId);
 }
