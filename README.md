@@ -5,6 +5,14 @@ A personal Bible reading, study, and Scripture memorization journal.
 Built with plain HTML, CSS, and JavaScript. Everything is saved in your
 browser, so there's no account or internet connection needed.
 
+## Screenshots
+
+### Home
+![example of home page](screenshots/Home.jpg)
+
+### Study
+![Study page with the roadmap, bookshelf, and reading plans](screenshots/RoadMap.jpg)
+
 ## Running it
 
 Open the project folder in VS Code and start **Live Server**
@@ -33,6 +41,9 @@ Use the bottom bar to switch pages. The banner at the top changes with each page
   - Tap the **first plant** (top-left) to open **Your bookcase**, a list of
     everything on the shelves with **Edit** and **Delete**.
 
+### Your Journey
+![visual of QA and Journey](screenshots/QAJourney.jpg)
+
 ### Study
 - **Pinned plans** at the top, then the **Roadmap** (topics to study, with a
   little car on a dotted road), the **Bookshelf** (books to read, drag to
@@ -57,12 +68,22 @@ Use the bottom bar to switch pages. The banner at the top changes with each page
   your saved text), or **My own breaks** (tap the word where a part should start).
 - Each part shows its own accuracy. A part averaging **90% or more** gets a ❀.
 
+### Organizing Memory Game
+![visual of study game](screenshots/MemoryOrder.jpg)
+
+### Fill-In Memory Game
+![visual of study game](screenshots/MemoryBlankp.jpg)
+
+
 ### Stats
 - Tiles: chapters read, times through the Bible, reading plans and studies
   finished, verses memorized, and practice accuracy.
 - **Most read** – your top 3 books.
 - **Old Testament / New Testament** dropdowns – times each book has been read,
   as bars. Tap a number to fix a count or add reading you did before this journal.
+ 
+ ### Stats Home
+![visual of stats](screenshots/Stats.jpg)
 
 ## How reading progress is counted
 
