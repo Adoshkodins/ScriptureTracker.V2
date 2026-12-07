@@ -43,7 +43,7 @@ Use the bottom bar to switch pages. The banner at the top changes with each page
 
 ### Your Journey
 ![visual of QA and Journey](screenshots/QAJourney.jpg)
-
+ 
 ### Study
 - **Pinned plans** at the top, then the **Roadmap** (topics to study, with a
   little car on a dotted road), the **Bookshelf** (books to read, drag to
