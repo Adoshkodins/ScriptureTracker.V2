@@ -1698,8 +1698,11 @@ function renderBookshelf() {
     </form>
   ` : "";
 
-  const books = bookshelf.map((book, index) => `
-    <div class="stack-book ${book.read ? "is-read" : ""}"
+    // Only books you haven't read yet. Finished ones move to Your Journey on Home.
+  const toRead = bookshelf.filter(book => !book.read);
+
+  const books = toRead.map((book, index) => `
+    <div class="stack-book"
       data-id="${book.id}"
       style="background: ${book.color};
              width: ${BOOK_WIDTHS[index % BOOK_WIDTHS.length]}%;
@@ -1711,7 +1714,7 @@ function renderBookshelf() {
       ${selectedBookId === book.id ? `
         <span class="book-actions">
           <button type="button" class="tiny-button" onclick="toggleBookRead('${book.id}')">
-            ${book.read ? "Mark unread" : "Mark read"}
+              Mark read
           </button>
           <button type="button" class="tiny-button" onclick="removeBook('${book.id}')">Remove</button>
         </span>
@@ -1721,7 +1724,7 @@ function renderBookshelf() {
     </div>
   `).join("");
 
-  const empty = !bookshelf.length && !bookFormOpen
+    const empty = !toRead.length && !bookFormOpen
     ? `<p class="bookshelf-empty">Books you'd like to read will stack up here.</p>`
     : "";
 
@@ -1775,9 +1778,15 @@ function toggleBookRead(bookId) {
 
   if (!book) return;
 
-  book.read = !book.read;
+    book.read = !book.read;
+
+  // The day you finished it, so it takes its place on the Home bookcase.
+  book.readAt = book.read ? new Date().toISOString() : null;
+
+  selectedBookId = null;
   saveBookshelf();
   renderBookshelf();
+  renderJourneyBookcase();
 }
 
 function removeBook(bookId) {
@@ -1791,9 +1800,14 @@ function removeBook(bookId) {
   renderBookshelf();
 }
 
+// The stack only shows unread books, so reorder those and keep the read ones after them.
 function moveBook(fromIndex, toIndex) {
-  const [book] = bookshelf.splice(fromIndex, 1);
-  bookshelf.splice(toIndex, 0, book);
+  const toRead = bookshelf.filter(book => !book.read);
+  const read = bookshelf.filter(book => book.read);
+
+  const [book] = toRead.splice(fromIndex, 1);
+  toRead.splice(toIndex, 0, book);
+  bookshelf = [...toRead, ...read];
 
   saveBookshelf();
   renderBookshelf();
@@ -2602,8 +2616,20 @@ function finishedJourneyItems() {
       order: topic.doneAt || ""
     }));
 
+     const books = bookshelf
+    .filter(book => book.read)
+    .map(book => ({
+      type: "book",
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      color: book.color,
+      finished: book.readAt ? new Date(book.readAt).toLocaleDateString("en-CA") : "",
+      order: book.readAt || ""
+    }));
+
   // In the order you finished them, so each new one goes on the end.
-  return [...plans, ...topics].sort((a, b) => a.order.localeCompare(b.order));
+  return [...plans, ...topics, ...books].sort((a, b) => a.order.localeCompare(b.order));
 }
 
 function renderJourneyBookcase() {
@@ -2627,6 +2653,9 @@ function renderJourneyBookcase() {
     if (color === previousColor) {
       color = BOOK_COLORS[(number + 1) % BOOK_COLORS.length];
     }
+
+    // Books from your to-read stack keep the color they had there.
+    if (item.color) color = item.color;
     previousColor = color;
 
     const size = flat
@@ -2743,6 +2772,10 @@ function showJourneyBook(place, button) {
       <p class="bookcase-label">Reflections</p>
       <p class="bookcase-reflection">${escapeHTML(item.reflections)}</p>
     ` : ""}
+    ` : item.type === "book" ? `
+    <p class="roadmap-popup-title">${escapeHTML(item.title)}</p>
+    ${item.author ? `<p class="bookcase-books">by ${escapeHTML(item.author)}</p>` : ""}
+    <p class="bookcase-dates">Finished reading ${formatPlanDate(item.finished)}</p>
   ` : `
     <p class="roadmap-popup-title">${escapeHTML(item.title)}</p>
     <p class="bookcase-dates">Topic finished ${formatPlanDate(item.finished)}</p>
@@ -4415,7 +4448,7 @@ function toggleShelfManager() {
 
 function renderShelfManager() {
   const manager = document.getElementById("shelfManager");
-  const kinds = { plan: "Reading plan", study: "Study", topic: "Roadmap topic" };
+  const kinds = { plan: "Reading plan", study: "Study", topic: "Roadmap topic", book: "Book" };
 
   manager.innerHTML = `
     <div class="shelf-manager-head">
@@ -4432,7 +4465,11 @@ function renderShelfManager() {
               <span class="shelf-manager-name">${escapeHTML(item.title)}</span>
               <span class="shelf-manager-date">Finished ${formatPlanDate(item.finished)}</span>
             </div>
-            <button type="button" class="tiny-button" onclick="editShelfItem('${item.type}', '${item.id}')">Edit</button>
+                        ${item.type === "book" ? `
+              <button type="button" class="tiny-button" onclick="putBookBack('${item.id}')">Unread</button>
+            ` : `
+              <button type="button" class="tiny-button" onclick="editShelfItem('${item.type}', '${item.id}')">Edit</button>
+            `}
             <button type="button" class="tiny-button plan-delete-button" onclick="deleteShelfItem('${item.type}', '${item.id}')">Delete</button>
           </div>
         `).join("")}
@@ -4460,8 +4497,14 @@ function deleteShelfItem(type, id) {
   if (type === "topic") deleteTopic(id);
   if (type === "study") deleteStudy(id);
   if (type === "plan") deleteReadingPlan(id);
-
+  if (type === "book") removeBook(id);
   updateReadingStats();
   renderJourneyBookcase();
+  renderShelfManager();
+}
+
+// "Unread" in the bookcase list puts a book back on your to-read stack.
+function putBookBack(bookId) {
+  toggleBookRead(bookId);
   renderShelfManager();
 }
