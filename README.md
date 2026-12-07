@@ -72,7 +72,7 @@ Use the bottom bar to switch pages. The banner at the top changes with each page
 ![visual of study game](screenshots/MemoryOrder.jpg)
 
 ### Fill-In Memory Game
-![visual of study game](screenshots/MemoryBlankp.jpg)
+![visual of study game](screenshots/MemoryBlank.jpg)
 
 
 ### Stats
